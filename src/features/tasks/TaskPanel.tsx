@@ -3,27 +3,25 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { Button } from '@/components/Button';
 import type { LocalDate } from '@/domain/dates';
-import type { Failure, Result } from '@/lib/result';
 import { tomorrow, type Task, type TaskPatch } from './model';
 
 type Props = {
   task: Task;
   today: LocalDate;
-  onSave: (patch: TaskPatch) => Promise<Result>;
+  /** Devuelve falso si no se pudo guardar. */
+  onSave: (patch: TaskPatch) => boolean;
   onClose: () => void;
-  /** Un guardado falló cuando el panel ya se había cerrado. */
-  onLateFailure: (patch: TaskPatch, failure: Failure) => void;
   onDelete: () => void;
 };
 
 const field = 'mt-1 w-full rounded-lg border border-control bg-surface px-3';
 
-export function TaskPanel({ task, today, onSave, onClose, onLateFailure, onDelete }: Props) {
+export function TaskPanel({ task, today, onSave, onClose, onDelete }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState<Required<TaskPatch>>({ title: task.title, notes: task.notes, due: task.due });
   const saved = useRef(draft);
-  const [error, setError] = useState<string>();
+  const [error, setError] = useState(false);
   const [confirming, setConfirming] = useState(false);
 
   useEffect(() => {
@@ -32,34 +30,24 @@ export function TaskPanel({ task, today, onSave, onClose, onLateFailure, onDelet
     if (matchMedia('(pointer: fine)').matches) title.current?.focus();
   }, []);
 
-  /** Solo los campos que cambiaron, para no pisar lo que otra persona haya editado. */
-  const changes = (values: Required<TaskPatch>): TaskPatch => {
+  /** Guarda solo los campos que cambiaron. Un título vacío vuelve al anterior. */
+  const save = (values = draft) => {
+    const title = values.title.trim() || saved.current.title;
+    if (title !== values.title) setDraft({ ...values, title });
     const patch: TaskPatch = {};
-    const title = values.title.trim();
-    if (title && title !== saved.current.title) patch.title = title;
+    if (title !== saved.current.title) patch.title = title;
     if (values.notes !== saved.current.notes) patch.notes = values.notes;
     if (values.due !== saved.current.due) patch.due = values.due;
-    return patch;
-  };
-
-  const save = async (values = draft) => {
-    if (!values.title.trim()) setDraft({ ...values, title: saved.current.title });
-    const patch = changes(values);
     if (!Object.keys(patch).length) return;
-    const previous = saved.current;
-    saved.current = { ...previous, ...patch };
-    const result = await onSave(patch);
-    if (result.ok) return setError(undefined);
-    const undo = Object.fromEntries(Object.keys(patch).map((key) => [key, previous[key as keyof TaskPatch]]));
-    saved.current = { ...saved.current, ...undo };
-    if (dialog.current) setError(result.message);
-    else onLateFailure(patch, result);
+    const ok = onSave(patch);
+    if (ok) saved.current = { ...saved.current, ...patch };
+    setError(!ok);
   };
 
   const setDue = (due: LocalDate | null) => {
     const next = { ...draft, due };
     setDraft(next);
-    void save(next);
+    save(next);
   };
 
   // `closedby` cierra al tocar fuera. Safari aún no lo admite, así que ahí se mide el toque.
@@ -71,7 +59,7 @@ export function TaskPanel({ task, today, onSave, onClose, onLateFailure, onDelet
   };
 
   return (
-    <dialog ref={dialog} {...{ closedby: 'any' }} aria-labelledby="panel-title" className="panel" onClose={() => { onClose(); void save(); }} onPointerDown={closeOutside}>
+    <dialog ref={dialog} {...{ closedby: 'any' }} aria-labelledby="panel-title" className="panel" onClose={() => { save(); onClose(); }} onPointerDown={closeOutside}>
       <div className="flex min-h-full flex-col gap-6 p-6">
         <div className="flex items-center justify-between">
           <h1 id="panel-title" className="text-lg font-semibold">Editar tarea</h1>
@@ -104,7 +92,7 @@ export function TaskPanel({ task, today, onSave, onClose, onLateFailure, onDelet
         <div role="alert">
           {error && (
             <p className="flex items-center justify-between gap-3 text-sm text-danger">
-              {error}
+              No pudimos guardar en este navegador.
               <Button variant="outline" onClick={() => save()}>Reintentar</Button>
             </p>
           )}

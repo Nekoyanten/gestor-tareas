@@ -1,6 +1,8 @@
 # Gestor de tareas
 
-Aplicación web para anotar tareas, completarlas y, más adelante, practicar habilidades con constancia. Funciona en celular y escritorio, en tema claro y oscuro.
+Aplicación web para anotar tareas, completarlas y, más adelante, practicar habilidades con constancia. Se abre y se usa: sin cuenta, en celular y escritorio, en tema claro y oscuro.
+
+**[Abrir la aplicación](https://nekoyanten.github.io/gestor-tareas/)**
 
 ![Pantalla Hoy](docs/capturas/hoy.png)
 
@@ -10,78 +12,54 @@ Aplicación web para anotar tareas, completarlas y, más adelante, practicar hab
 
 ## Qué hace hoy
 
-- Entrar con el correo, sin contraseña.
 - Anotar una tarea con Enter y elegir para cuándo.
 - Ver lo vencido y lo de hoy; en «Tareas», todo lo pendiente por fecha y lo hecho en 14 días.
-- Completar con un toque y deshacer. El cambio se ve antes de que responda el servidor.
-- Si algo falla, la lista vuelve a como estaba, ofrece reintentar y no se pierde lo escrito.
+- Completar con un toque y deshacer.
+- Descargar una copia de los datos y restaurarla en otro equipo.
 - Usarla solo con teclado: `N` lleva a la nueva tarea.
 
-**En construcción:** habilidades, progreso, grupos, recordatorios e ideas. La base de datos y las reglas de cálculo ya existen y están probadas; falta su interfaz. El plan está en la [especificación](docs/ESPECIFICACION.md).
+**En construcción:** habilidades, progreso, recordatorios e ideas. Sus reglas de cálculo ya existen en `src/domain` y están probadas; falta la interfaz. El plan está en la [especificación](docs/ESPECIFICACION.md).
+
+## Dónde quedan los datos
+
+Solo en el navegador de quien la usa (`localStorage`). Nadie más los ve, pero no aparecen en otro equipo y se pierden si se borran los datos del navegador. Para eso está la copia de seguridad en «Datos».
+
+La primera versión usaba una base de datos en la nube. Se reemplazó para que cualquiera pueda usarla sin cuenta ni configuración, y para no depender de los límites de un servicio externo.
 
 ## Tecnología
 
-Next.js 16, React 19, TypeScript, Tailwind CSS 4 y Supabase (Postgres y acceso). Tests con Vitest, PGlite y Playwright.
+Next.js 16 exportado como sitio estático, React 19, TypeScript, Tailwind CSS 4 y Zod. Tests con Vitest y Playwright.
 
-Decisiones principales:
+- **Las reglas son funciones puras**, separadas de React, y se prueban sin navegador.
+- **Lo guardado se valida al leerlo.** Si está dañado no se sobrescribe: se ofrece descargarlo.
+- **Un fallo al guardar no pierde lo escrito.**
+- **Dos pestañas abiertas** muestran siempre lo mismo.
 
-- **Los permisos están en la base de datos** (RLS). Aunque la interfaz tenga un error, nadie ve tareas ajenas.
-- **Completar es una sola operación** en Postgres, y repetirla no cambia nada.
-- **Crear es seguro de reintentar:** el navegador genera el identificador, así que un reenvío no duplica la tarea.
+## Ejecutar
 
-## Ejecutar con Supabase en la nube
-
-Necesitas [Node.js 22](https://nodejs.org) o superior y una cuenta gratuita en [Supabase](https://supabase.com).
-
-1. En Supabase crea un **proyecto nuevo**, solo para esta aplicación.
-2. Abre **SQL Editor**, pega todo el contenido de `supabase/migrations/0001_inicial.sql` y ejecútalo una vez.
-3. Copia el archivo de ejemplo y complétalo con la dirección y la clave *publishable* del proyecto:
-
-   ```bash
-   cp .env.example .env.local
-   ```
-
-4. Instala y abre:
-
-   ```bash
-   npm install
-   npm run dev
-   ```
-
-5. Entra a http://localhost:3000 y escribe **el correo de tu cuenta de Supabase**. Abre el enlace en el mismo navegador.
-
-El correo incluido en Supabase es solo para pruebas: envía muy pocos mensajes por hora y únicamente a miembros del proyecto. Para abrir la aplicación a otras personas, configura un servicio propio en **Authentication > SMTP** y pon la dirección pública en **Authentication > URL Configuration**. Con servicio propio también puedes usar la plantilla `supabase/templates/acceso.html`, que incluye un código.
-
-## Ejecutar todo en tu equipo
-
-Con [Docker](https://www.docker.com) abierto no necesitas cuenta:
+Necesitas [Node.js 22](https://nodejs.org) o superior. No hay nada que configurar.
 
 ```bash
 npm install
-npm run db:start
-npm run db:env
 npm run dev
 ```
 
-Los correos no salen a internet: se leen en http://localhost:54324.
-
-## Tests
+Abre http://localhost:3000.
 
 | Comando | Qué revisa |
 |---|---|
-| `npm test` | Reglas, validaciones, esquema y permisos. No necesita Docker |
-| `npm run e2e` | Recorridos en navegador, en escritorio y celular. Necesita el Supabase local y, la primera vez, `npx playwright install chromium` |
+| `npm test` | Reglas y guardado |
+| `npm run e2e` | Recorridos en navegador, en escritorio y celular. La primera vez, `npx playwright install chromium` |
 | `npm run typecheck` y `npm run lint` | Tipos y estilo |
 
-Todos se ejecutan en GitHub con cada cambio.
+Cada cambio en `main` pasa por todo lo anterior y, si está en verde, se publica en GitHub Pages.
 
 ## Organización
 
 ```
-src/app/         rutas y pantallas
-src/features/    tareas y acceso: consultas, acciones y componentes
+src/app/         pantallas
+src/features/    tareas y copia de seguridad
 src/domain/      reglas de fechas, progreso, recordatorios e ideas
-src/lib/         conexión con Supabase, sesión y errores
-supabase/        esquema de la base de datos
-tests/           unitarios, integración y recorridos
+src/lib/         guardado en el navegador
+tests/           unitarios y recorridos
 ```

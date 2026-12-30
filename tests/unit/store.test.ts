@@ -1,0 +1,75 @@
+import { beforeEach, expect, test, vi } from 'vitest';
+import { addTask, setDone } from '@/features/tasks/model';
+import { clearData, getState, parseData, replaceData, STORAGE_KEY, subscribe, updateTasks } from '@/lib/store';
+
+const id = '3f0e8c1a-9b1d-4c53-8a53-0d6f3a1c2b4d';
+const now = new Date('2027-03-05T15:00:00Z');
+const add = (title = 'Leer') => updateTasks((tasks) => addTask(tasks, { id, title, due: '2027-03-05' }, now));
+const saved = () => localStorage.getItem(STORAGE_KEY);
+
+beforeEach(() => {
+  const items = new Map<string, string>();
+  vi.stubGlobal('localStorage', {
+    getItem: (key: string) => items.get(key) ?? null,
+    setItem: (key: string, value: string) => void items.set(key, value),
+  });
+  vi.stubGlobal('window', new EventTarget());
+});
+
+test('lo guardado se vuelve a leer igual', () => {
+  expect(getState()).toEqual({ status: 'ready', data: { version: 1, tasks: [] } });
+  expect(add()).toBe(true);
+  updateTasks((tasks) => setDone(tasks, id, true, now));
+  expect(parseData(saved()!)).toMatchObject({ tasks: [{ title: 'Leer', completedAt: now.toISOString() }] });
+  expect(getState()).toEqual({ status: 'ready', data: parseData(saved()!) });
+});
+
+test('avisa a la pantalla, y sin cambios entrega el mismo objeto', () => {
+  const listener = vi.fn();
+  const stop = subscribe(listener);
+  add();
+  window.dispatchEvent(new Event('storage')); // otra pestaña
+  expect(listener).toHaveBeenCalledTimes(2);
+  expect(getState()).toBe(getState());
+  stop();
+  clearData();
+  expect(listener).toHaveBeenCalledTimes(2);
+});
+
+test('parte de lo último guardado, aunque lo haya escrito otra pestaña', () => {
+  getState();
+  const other = { version: 1, tasks: addTask([], { id: crypto.randomUUID(), title: 'Otra', due: null }, now) };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(other));
+  add();
+  expect(getState()).toMatchObject({ data: { tasks: [{ title: 'Otra' }, { title: 'Leer' }] } });
+});
+
+test('si no hay espacio lo dice y conserva lo anterior', () => {
+  add();
+  const before = saved();
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.spyOn(localStorage, 'setItem').mockImplementation(() => { throw new Error('QuotaExceededError'); });
+  expect(add('Otra')).toBe(false);
+  expect(saved()).toBe(before);
+});
+
+test('unos datos dañados no se sobrescriben sin permiso', () => {
+  localStorage.setItem(STORAGE_KEY, '{"version":1,"tasks":[{"id"');
+  expect(getState()).toEqual({ status: 'damaged' });
+  expect(add()).toBe(false);
+  expect(saved()).toBe('{"version":1,"tasks":[{"id"');
+  expect(clearData()).toBe(true);
+  expect(getState().status).toBe('ready');
+});
+
+test('una copia solo se acepta con el formato correcto', () => {
+  const [task] = addTask([], { id, title: 'Leer', due: null }, now);
+  const parse = (change: object, version = 1) => parseData(JSON.stringify({ version, tasks: [{ ...task, ...change }] }));
+  expect(parse({})).not.toBeNull();
+  for (const change of [{ title: '  ' }, { title: 'a'.repeat(201) }, { due: '2027-02-30' }, { id: 'x' }, { completedAt: 'ayer' }]) {
+    expect(parse(change)).toBeNull();
+  }
+  expect(parse({}, 2)).toBeNull();
+  expect(parseData('hola')).toBeNull();
+  expect(replaceData(parse({})!)).toBe(true);
+});

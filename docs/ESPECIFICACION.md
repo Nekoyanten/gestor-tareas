@@ -1,10 +1,12 @@
 # Especificación: gestor de tareas inteligente
 
-**Estado:** etapas 0, 1 y 2 construidas (base, acceso y tareas propias). El esquema de datos, los permisos y las reglas del componente inteligente también están escritos y probados.
+**Estado:** etapas 1 y 2 construidas (base, tareas propias y copia de seguridad). Las reglas del componente inteligente también están escritas y probadas.
+
+**Cambio de rumbo:** la versión 1 guarda los datos en el navegador, sin servidor. Así no cuesta nada, no pide cuenta y cualquiera puede probarla con un enlace. A cambio, los grupos y los correos, que sí necesitan un servidor, pasan a una versión posterior.
 
 ## Resumen
 
-Una aplicación web para anotar tareas propias y de grupo, practicar habilidades con constancia y entender cómo se trabaja mejor.
+Una aplicación web para anotar tareas, practicar habilidades con constancia y entender cómo se trabaja mejor.
 
 La idea central une las tres partes: **una tarea puede servir para practicar una habilidad. Al completarla, la práctica se registra sola.** De ese historial salen el progreso, los recordatorios y las ideas, sin pedirle a la persona que llene nada más.
 
@@ -16,23 +18,22 @@ La descripción dejaba estos puntos abiertos. Cada uno se resolvió con la opci�
 |---|---|
 | Qué significa «inteligente» | Reglas claras sobre los datos de la persona, sin modelos de IA. Son explicables, gratuitas y se pueden probar. |
 | Cómo se mide una habilidad | Por constancia: días practicados por semana frente a una meta. La app no afirma qué tan buena es la persona. |
-| Quién ve las habilidades | Solo su dueño, incluso cuando la tarea es de un grupo. |
-| Responsables de una tarea de grupo | Uno o ninguno. Completarla la cierra para todos. |
-| Roles en un grupo | Dueño y miembro. Todos crean, editan y completan. |
-| Cómo llegan los recordatorios | Correo y aviso dentro de la app. Solo sobre habilidades. |
+| Dónde viven los datos | En el navegador de cada persona, con copia de seguridad descargable. |
+| Tareas en grupo | Versión posterior: compartir exige un servidor y cuentas. |
+| Cómo llegan los recordatorios | Aviso dentro de la app al abrirla. Solo sobre habilidades. |
 | Vencimiento | Fecha, sin hora. |
-| Plataforma e idioma | Web adaptable a celular, en español. Necesita conexión. |
+| Plataforma e idioma | Web adaptable a celular, en español. |
 
 ---
 
 ## 1. Experiencia principal y uso diario
 
-**Primera vez.** La persona escribe su correo, abre el enlace que recibe (o escribe el código, si el mensaje lo trae) y entra a «Hoy», que está vacía y con el campo de nueva tarea listo. No hay recorrido guiado ni formulario de perfil. La zona horaria se toma del navegador.
+**Primera vez.** La persona abre el enlace y ya está en «Hoy», vacía y con el campo de nueva tarea listo. No hay cuenta, recorrido guiado ni formulario.
 
 **Un día normal:**
 
 1. **Abre la app en «Hoy».** Ve lo vencido y lo de hoy. Si hay un recordatorio de una habilidad, aparece en una sola línea arriba.
-2. **Anota lo que se le ocurre.** Escribe y presiona Enter. La tarea queda para hoy. Con un toque puede cambiar fecha, grupo o habilidad antes de guardar.
+2. **Anota lo que se le ocurre.** Escribe y presiona Enter. La tarea queda para hoy. Con un toque puede cambiar la fecha o la habilidad antes de guardar.
 3. **Completa.** Toca el círculo. La tarea se tacha de inmediato y durante 5 segundos puede deshacerlo. Si estaba vinculada a una habilidad, el aviso lo dice: «Hecha. Inglés: 2 de 3 días esta semana».
 4. **Mueve lo que no alcanzó.** Desde la tarea elige «Mañana» u otra fecha.
 5. **Mira cómo va, cuando quiera.** En «Progreso» ve la semana, sus habilidades y hasta tres ideas.
@@ -41,28 +42,23 @@ La descripción dejaba estos puntos abiertos. Cada uno se resolvió con la opci�
 
 - Anotar una tarea para hoy: escribir y Enter, sin abrir otra pantalla.
 - Completar: un toque desde cualquier lista.
-- Respuesta visible en menos de 100 ms al crear o completar, sin esperar al servidor.
+- Respuesta visible en menos de 100 ms al crear o completar.
 - Todo se puede hacer con teclado. `N` enfoca el campo de nueva tarea cuando no se está escribiendo en otro.
 
 ---
 
 ## 2. Pantallas y navegación
 
-Cuatro destinos: barra inferior en celular, columna izquierda en escritorio. Ajustes se abre desde las iniciales de la persona.
+Barra inferior en celular, columna izquierda en escritorio. Hoy hay tres destinos: Hoy, Tareas y Datos. Al construir Habilidades y Progreso, Datos pasa a un enlace secundario.
 
 | Ruta | Pantalla | Propósito |
 |---|---|---|
-| `/hoy` | **Hoy** | Lo vencido y lo de hoy asignado a mí. Es la pantalla de inicio. |
+| `/` | **Hoy** | Lo vencido y lo de hoy. Es la pantalla de inicio. |
 | `/tareas` | **Tareas** | Todas mis tareas pendientes: Vencidas, Hoy, Próximas, Sin fecha. «Hechas» muestra los últimos 14 días. |
-| `/grupos/[id]` | Grupo | Tareas del grupo, con su responsable. Miembros e invitación en un panel. |
 | `/habilidades` | **Habilidades** | Lista con el avance semanal. Crear, pausar y marcar como lograda. |
-| `/habilidades/[id]` | Habilidad | Semanas recientes, tareas vinculadas y «Practiqué hoy». |
+| `/habilidades?id=…` | Habilidad | Semanas recientes, tareas vinculadas y «Practiqué hoy». |
 | `/progreso` | **Progreso** | Semana de tareas, constancia por habilidad e ideas. |
-| `/ajustes` | Ajustes | Nombre, zona horaria, recordatorios, cerrar sesión y borrar cuenta. |
-| `/entrar` | Entrar | Correo, y luego enlace o código. |
-| `/invitacion/[codigo]` | Invitación | Muestra un botón para unirse. Si no hay sesión, pide entrar y vuelve. |
-
-Los grupos no son un quinto destino. Se cambian con un selector en la parte alta de Tareas: `Mías · Casa · Trabajo · + Grupo`.
+| `/datos` | **Datos** | Descargar una copia, restaurarla o borrar todo. |
 
 Una tarea se edita en un **panel** sobre la lista: lateral en escritorio, inferior en celular. No tiene página propia en la versión 1.
 
@@ -97,55 +93,45 @@ Una tarea se edita en un **panel** sobre la lista: lateral en escritorio, inferi
 | Hoy, todo hecho | «Terminaste lo de hoy.» |
 | Habilidades, vacío | «Elige algo que quieras practicar, por ejemplo inglés.» y «Nueva habilidad». |
 | Progreso, sin datos | «Aquí verás tu semana cuando completes tu primera tarea.» |
-| Falla una acción | La lista vuelve a como estaba y aparece un aviso con «Reintentar». |
-| Falla al crear una tarea | El texto vuelve al campo. Nunca se pierde lo escrito. |
-| Falla una pantalla | «No pudimos cargar tus tareas.» con «Reintentar». La navegación sigue activa. |
-| Sin conexión | Franja «Sin conexión. Los cambios no se guardarán.» |
-| Sin permiso, o no existe | El mismo mensaje en los dos casos: «No encontramos esto, o ya no tienes acceso.» |
+| El navegador no puede guardar | Nada cambia y un aviso lo explica. |
+| Falla al crear una tarea | El texto se queda en el campo. Nunca se pierde lo escrito. |
+| Datos dañados | «No pudimos leer tus datos.» Ofrece descargar una copia antes de empezar de nuevo. Nunca se borran solos. |
+| Falla una pantalla | «Algo falló en esta pantalla.» con «Reintentar». |
 
 ---
 
 ## 3. Modelo de datos
 
-Postgres. El SQL completo está en `supabase/migrations/0001_inicial.sql`.
+Un solo objeto en `localStorage`, con la clave `gestor-tareas`, validado con Zod al leerlo. Está en `src/lib/store.ts`.
 
-```mermaid
-erDiagram
-  profiles ||--|| user_settings : tiene
-  profiles ||--o{ group_members : pertenece
-  groups ||--o{ group_members : reune
-  groups ||--o{ tasks : contiene
-  profiles ||--o{ tasks : responde
-  profiles ||--o{ skills : practica
-  tasks ||--o{ task_skills : ayuda
-  skills ||--o{ task_skills : recibe
-  skills ||--o{ practice_logs : acumula
-  skills ||--o{ reminders : genera
-  profiles ||--o{ idea_responses : responde
+```ts
+type Data = {
+  version: 1;          // sube cuando cambia el formato; al leer se convierte lo anterior
+  tasks: Task[];
+  // etapa 3: skills, practices
+  // etapa 5: reminders
+  // etapa 6: ideaResponses
+};
 ```
 
-| Tabla | Campos principales | Notas |
+| Tipo | Campos | Notas |
 |---|---|---|
-| `profiles` | `id`, `display_name` | Visible para quien comparte un grupo. |
-| `user_settings` | `timezone`, `reminders_enabled`, `reminder_hour` | Privada. Hora vacía = automática. |
-| `groups` | `name`, `owner_id`, `invite_code` | El dueño puede cambiar el código para anular invitaciones. |
-| `group_members` | `group_id`, `user_id` | Al crear un grupo, su dueño entra solo. |
-| `tasks` | `title`, `notes`, `due_date`, `group_id`, `assignee_id`, `completed_at`, `completed_by`, `postponed_count` | Sin grupo = propia. Sin `completed_at` = pendiente. |
-| `skills` | `name`, `weekly_target` (1 a 7), `status` | `active`, `paused` o `achieved`. |
-| `task_skills` | `task_id`, `user_id`, `skill_id` | Una habilidad por tarea y persona. |
-| `practice_logs` | `skill_id`, `task_id`, `practiced_on` | Sin tarea = registrada a mano. |
-| `reminders` | `skill_id`, `kind`, `sent_on`, `emailed_at`, `email_attempts`, `dismissed_at` | Uno por persona y día, garantizado por la base de datos. |
-| `idea_responses` | `kind`, `subject`, `response` | Evita repetir una idea descartada. |
+| `Task` | `id`, `title`, `notes`, `due`, `createdAt`, `completedAt`, `postponed` | Sin `completedAt` = pendiente. `postponed` sube solo cuando una fecha existente se mueve hacia adelante. |
+| `Skill` (etapa 3) | `id`, `name`, `weeklyTarget` (1 a 7), `status`, `createdAt` | `active`, `paused` o `achieved`. La tarea suma un `skillId` opcional. |
+| `Practice` (etapa 3) | `skillId`, `taskId`, `date` | Sin tarea = registrada a mano. |
+| `Reminder` (etapa 5) | `skillId`, `kind`, `date`, `dismissedAt` | Máximo uno al día. |
+| `IdeaResponse` (etapa 6) | `kind`, `subject`, `response`, `date` | Evita repetir una idea descartada. |
+| Grupo (posterior) | `id`, `name`, miembros; la tarea suma `groupId` y responsable | Necesita servidor. |
 
-**El progreso no se guarda, se calcula** a partir de `practice_logs` y `tasks`. Así no puede quedar desactualizado.
+**El progreso no se guarda, se calcula** a partir de las prácticas y las tareas. Así no puede quedar desactualizado.
 
-### Reglas que garantiza la base de datos
+### Reglas del guardado
 
-- Completar una tarea y registrar su práctica ocurre en una sola operación: `complete_task`. Repetirla no cambia nada. `reopen_task` deshace ambas.
-- La práctica es de **quien completa** la tarea, en su propia habilidad y con su fecha local.
-- Solo se asigna a miembros del grupo. Si alguien sale, sus tareas quedan sin responsable.
-- `postponed_count` sube solo cuando una fecha existente se mueve hacia adelante.
-- Los permisos (RLS) se aplican en cada tabla. Un error en la interfaz no expone datos ajenos.
+- Cada cambio lee lo último guardado, aplica una función pura y escribe todo de nuevo. Así dos pestañas no se pisan.
+- Completar una tarea y registrar su práctica será un solo guardado. Completarla dos veces no cambia nada, y reabrirla deshace ambas.
+- Si el navegador rechaza el guardado, los datos anteriores quedan intactos.
+- Los datos que no se pueden leer nunca se sobrescriben sin permiso.
+- `localStorage` admite unos 5 MB, muy por encima de años de tareas. Algunos navegadores lo borran si la página no se visita en mucho tiempo: se pide almacenamiento persistente y se ofrece la copia.
 
 ### Cálculo del progreso
 
@@ -159,8 +145,6 @@ La semana va de lunes a domingo, en la zona horaria de la persona.
 
 Limitación aceptada: si cambia la meta, las semanas pasadas se comparan con la meta nueva.
 
-En los grupos no se muestran comparaciones entre personas.
-
 ---
 
 ## 4. Componente inteligente
@@ -171,7 +155,7 @@ Son funciones puras en `src/domain/`: reciben datos y devuelven una decisión, s
 
 De los últimos 28 días: fecha y hora local en que se completan tareas, cuántas se completan por día, cuántas veces se aplaza cada una, días de práctica por habilidad y respuesta a recordatorios e ideas anteriores.
 
-No lee el contenido de las tareas ni las notas, y no analiza a otros miembros del grupo.
+No lee el contenido de las tareas ni las notas. Nada sale del navegador.
 
 ### 4.2 Ideas
 
@@ -206,17 +190,9 @@ Entre todas las habilidades se elige **una**: la de mayor `faltan ÷ quedan`. Si
 
 *Ejemplo:* con meta de 3 y ninguna práctica, el primer aviso llega el viernes. Con 2 días hechos, el domingo.
 
-**Hora de envío:** la que elija la persona. En automático, una hora antes de la mediana de las horas en que registró prácticas en 28 días, entre las 8:00 y las 20:00. Con menos de 5 registros, a las 18:00.
+**Cuándo aparece:** se decide al abrir la app o al volver a ella, a partir de la hora calculada: una hora antes de la mediana de las horas en que registró prácticas en 28 días, entre las 8:00 y las 20:00. Con menos de 5 registros, desde las 18:00. Se muestra como una línea en «Hoy», con «Practiqué hoy» y «Hoy no».
 
-**Proceso de envío**, en `POST /api/cron/recordatorios`:
-
-1. `pg_cron` lo llama cada hora mediante `pg_net`, con `Authorization: Bearer <CRON_SECRET>`. Sin el secreto responde 401.
-2. Toma a las personas con recordatorios activos cuya hora local ya llegó, hasta las 21:00, y sin recordatorio hoy. Si una ejecución falla, la siguiente la recupera.
-3. Inserta el recordatorio con `on conflict (user_id, sent_on) do nothing`. **Solo si insertó** envía el correo.
-4. Si el correo falla, suma `email_attempts` y reintenta la hora siguiente, hasta 3 veces. El aviso dentro de la app se ve igual.
-5. Un error con una persona se registra y no detiene a las demás.
-
-El correo enlaza a la habilidad y permite desactivar los recordatorios.
+Límite aceptado: si la persona no abre la app, no se entera. Los avisos fuera de la app necesitan un servidor y quedan para después.
 
 ---
 
@@ -255,9 +231,9 @@ El acento se reserva para la acción principal, lo completado y el avance. El co
 
 | Componente | Comportamiento |
 |---|---|
-| `QuickAdd` | Campo siempre visible. Al escribir aparecen tres opciones: fecha, grupo y habilidad. Al guardar queda listo para otra. |
+| `QuickAdd` | Campo siempre visible. Al escribir aparecen las opciones de fecha. Al guardar queda listo para otra. |
 | `TaskRow` | Círculo, título y un solo dato secundario por lado. Tocar el círculo completa; tocar el texto abre el panel. |
-| `TaskPanel` | Título, notas, fecha, responsable, habilidad y «Eliminar», que pide confirmar. Guarda al salir de cada campo. |
+| `TaskPanel` | Título, fecha, notas, habilidad (etapa 3) y «Eliminar», que pide confirmar. Guarda al salir de cada campo. |
 | `WeekDots` | Siete puntos, de lunes a domingo. Con texto alternativo: «2 de 3 días esta semana». |
 | `Notice` | Línea con recordatorio o idea y como máximo dos acciones. |
 | `Toast` | Deshacer y errores. Se anuncia a lectores de pantalla. |
@@ -272,27 +248,23 @@ Movimiento: solo al completar (tachado de 150 ms) y al abrir el panel (200 ms). 
 
 ### MVP, en orden de prioridad
 
-1. Entrar con el correo, sin contraseña.
-2. Crear, editar, completar, reabrir y eliminar tareas propias.
-3. «Hoy» y «Tareas», con todos sus estados.
+1. Crear, editar, completar, reabrir y eliminar tareas. **Hecho.**
+2. «Hoy» y «Tareas», con todos sus estados. **Hecho.**
+3. Copia de seguridad. **Hecho.**
 4. Habilidades, vínculo con tareas y «Practiqué hoy».
 5. Progreso semanal y constancia.
-6. Grupos: crear, invitar con enlace, asignar y salir.
-7. Recordatorios por correo y en la app.
-8. Las cuatro ideas.
-9. Ajustes y borrar cuenta.
-
-Si hay que recortar, se empieza por el final de la lista, salvo borrar cuenta, que debe estar antes de abrir la app al público.
+6. Recordatorios dentro de la app.
+7. Las cuatro ideas.
 
 ### Después, según lo que muestre el uso
 
 | Función | Por qué espera |
 |---|---|
+| Grupos, cuentas y uso en varios equipos | Necesitan servidor y base de datos, con su costo y mantenimiento. Es el primer paso si la app se usa de verdad. |
 | Tareas repetidas | Es la primera candidata, pero complica fechas y conteos. |
 | Recordatorios de tareas vencidas | «Hoy» ya las muestra primero. |
-| Notificaciones push | Requieren instalar la app en algunos celulares. El correo sirve para validar. |
-| Cambios de grupo en vivo | Basta con actualizar al volver a la pestaña. |
-| Uso sin conexión | Obliga a resolver conflictos entre dispositivos. |
+| Recordatorios por correo o notificación | También necesitan un servidor que los envíe. |
+| Abrir sin conexión | Los datos ya son locales; falta guardar la página en el equipo. |
 | Escribir fechas en el texto («mañana») | Los botones de fecha ya son rápidos. |
 | Subtareas, etiquetas, prioridades, adjuntos, comentarios | Agregan peso sin demostrar valor aún. |
 | Ideas escritas por un modelo de IA | Solo si las reglas se quedan cortas. Tiene costo y exige informar qué datos se envían. |
@@ -303,87 +275,56 @@ Si hay que recortar, se empieza por el final de la lista, salvo borrar cuenta, q
 
 | Pieza | Elección | Motivo |
 |---|---|---|
-| Framework | Next.js 16 (App Router), React 19, TypeScript estricto | Pedido. |
-| Datos y sesión | Supabase: Postgres, Auth y RLS | Resuelve base de datos, acceso y permisos en un servicio. |
-| Validación | Zod | Un esquema por acción, en el servidor. |
+| Framework | Next.js 16 (App Router), React 19, TypeScript estricto | Pedido. Exportado como sitio estático. |
+| Datos | `localStorage` y Zod | Sin servidor, cuenta ni costo. |
 | Estilos | Tailwind CSS 4, con los colores como variables | |
 | Avisos | Sonner | |
-| Correo | Resend | También como SMTP de Supabase: su correo incluido es solo para pruebas y, en el plan gratuito, no permite cambiar la plantilla. Por eso el acceso acepta el enlace estándar además del código. |
-| Tests | Vitest, PGlite y Playwright | |
+| Publicación | GitHub Pages | Gratuita y junto al código. |
+| Tests | Vitest y Playwright | |
 
-Sin librería de estado global, sin caché de datos en el cliente y sin API propia, salvo la ruta del proceso programado.
+Sin librería de estado global: `useSyncExternalStore` conecta React con lo guardado.
 
 ### Estructura
 
 ```
 src/
   app/
-    (app)/                    # requiere sesión; layout con la navegación
-      hoy/  tareas/  grupos/[id]/  habilidades/  progreso/  ajustes/
-        page.tsx  loading.tsx
-      error.tsx  not-found.tsx
-    entrar/  auth/confirmar/  invitacion/[codigo]/
-    api/cron/recordatorios/route.ts
-  proxy.ts                    # renueva la sesión y redirige a /entrar
+    page.tsx            # Hoy
+    tareas/  datos/     # después: habilidades/  progreso/
+    error.tsx  not-found.tsx
   features/
-    auth/        actions.ts  schema.ts  timezone.ts  SignInForm.tsx
-    tasks/       model.ts  queries.ts  actions.ts  schema.ts  TaskBoard.tsx  QuickAdd.tsx  TaskRow.tsx  TaskPanel.tsx
-    groups/      ...
-    skills/      ...
-    progress/    ...
-  domain/                     # reglas puras, ya incluidas: dates, progress, reminders, ideas
-  components/                 # Button, Panel, Notice, WeekDots
-  lib/                        # supabase/server.ts, supabase/admin.ts, session.ts, result.ts, email.ts
-supabase/migrations/          # ya incluida
-tests/unit/  tests/integration/  tests/e2e/
+    tasks/   model.ts  TodayView.tsx  TasksView.tsx  TaskBoard.tsx  QuickAdd.tsx  TaskRow.tsx  TaskPanel.tsx
+    datos/   DataView.tsx  DataSettings.tsx
+  domain/    dates, progress, reminders, ideas   # reglas puras
+  components/  Button, Loaded, Navigation, TaskSkeleton
+  lib/       store.ts  hooks.ts  backup.ts
+tests/unit/  tests/e2e/
 ```
 
 ### Servidor y cliente
 
-| Servidor | Cliente |
-|---|---|
-| Páginas, lectura de datos, cálculo de progreso e ideas | `TaskBoard`, `QuickAdd`, `TaskPanel` y avisos |
-
-- Las páginas leen con `queries.ts` y pasan datos simples a los componentes de cliente.
-- Los cambios van por Server Actions en `actions.ts`.
-- Next.js 16 crea los proyectos con `cacheComponents`. Los datos de la persona se leen en cada visita, dentro del `Suspense` que aporta `loading.tsx`. **No usar `use cache` con datos personales.**
-- `proxy.ts` es una comodidad, no la seguridad. Cada acción verifica la sesión y RLS decide el acceso.
+Las páginas (`page.tsx`) son componentes de servidor: se generan al compilar, con título y estructura. Todo lo que lee o cambia datos es de cliente, porque los datos están en el navegador. `Loaded` es la única puerta: muestra la carga, el error de lectura o el contenido.
 
 ### Estado
 
 | Qué | Dónde vive |
 |---|---|
-| Tareas, habilidades, progreso | Servidor |
-| Cambio aún sin confirmar | `useOptimistic` en `TaskBoard` |
+| Tareas | `localStorage`, mediante `store.ts` |
 | Vista de Tareas (pendientes o hechas) | URL: `/tareas?ver=hechas` |
 | Panel abierto, texto en curso | `useState` |
+| Fecha de hoy | Se recalcula cada minuto y al volver a la pestaña |
 
-Al volver a la pestaña se llama `router.refresh()`, para traer los cambios del grupo.
+### Errores
 
-### Contrato de las acciones y errores
-
-```ts
-type Result<T = void> =
-  | { ok: true; data: T }
-  | { ok: false; code: 'invalid' | 'not_found' | 'unauthenticated' | 'unavailable'; message: string };
-```
-
-1. Toda acción sigue el mismo orden: validar con Zod, verificar sesión, ejecutar, `revalidatePath('/', 'layout')` y devolver `Result`.
-2. Los errores **esperados** se devuelven. Los **inesperados** se registran en el servidor y llegan como `unavailable`, sin detalles técnicos.
-3. El cliente aplica el cambio al instante. Si recibe `ok: false`, `useOptimistic` lo revierte y sale el aviso. Con `unauthenticated` lleva a `/entrar` y conserva el texto.
-4. Al crear, el cliente genera el `id` de la tarea (`crypto.randomUUID()`). Un reintento con el mismo `id` no la duplica.
-5. Si falla una lectura, `error.tsx` ofrece reintentar con la función `retry` que entrega Next.js.
-6. Si dos personas editan la misma tarea, gana el último cambio **por campo**: cada guardado envía solo el campo modificado.
+Las funciones que guardan devuelven `true` o `false`. Quien las llama decide el aviso, y solo limpia el campo o cierra el panel si se guardó. Los errores inesperados los recoge `error.tsx`.
 
 ### Convenciones
 
 - Código en inglés; textos de la interfaz y rutas en español.
-- `domain/` no importa nada de React, Next.js ni Supabase.
+- `domain/` y los `model.ts` no importan nada de React ni Next.js.
 - Una función de una carpeta de `features/` no importa componentes de otra. Lo común sube a `components/`.
 - Las fechas sin hora son texto `AAAA-MM-DD`. «Hoy» siempre sale de `toLocal(new Date(), zona)`.
-- Cada cambio del esquema es una migración nueva. Nunca se edita una ya aplicada.
-- La clave `service_role` solo se usa en `lib/supabase/admin.ts`, que importa `server-only`, para el proceso programado y el borrado de cuentas.
-- Borrar una cuenta: primero sus tareas propias, luego el usuario. Se avisa que los grupos que le pertenecen también se borran.
+- Si cambia el formato guardado, sube `version` y se escribe la conversión con su test.
 
 ---
 
@@ -393,17 +334,12 @@ Cada etapa termina en algo que se puede usar y con sus tests en verde. El tamañ
 
 | # | Etapa | Tamaño | Está lista cuando |
 |---|---|---|---|
-| 0 | Base: proyecto, migración, tipos, colores, integración continua | S | Un cambio en GitHub corre tipos, lint, tests y compilación. |
-| 1 | Entrar, navegación, `proxy.ts` | S | Una persona entra con enlace o código y sin sesión no ve nada. |
-| 2 | Tareas propias: Hoy, Tareas, panel, deshacer | L | Se usa a diario. Cumple los estados de la sección 2. |
+| 1 | Base, colores, revisión y publicación automáticas | S | **Hecha.** |
+| 2 | Tareas y copia de seguridad | L | **Hecha.** |
 | 3 | Habilidades y su vínculo con tareas | M | Completar una tarea vinculada mueve el avance. |
 | 4 | Progreso | M | Las cifras coinciden con un conteo manual. |
-| 5 | Grupos | M | Dos cuentas comparten tareas y una tercera no las ve. |
-| 6 | Recordatorios | M | Llega uno al día como máximo, a la hora local correcta. |
-| 7 | Ideas | S | Aparecen, se usan y se descartan según las reglas. |
-| 8 | Cierre: ajustes, borrar cuenta, accesibilidad y rendimiento | M | Pasa la lista de abajo. |
-
-Las etapas 4 y 5 no dependen entre sí y pueden ir en paralelo.
+| 5 | Recordatorios en «Hoy» | S | Aparece uno al día como máximo, desde la hora correcta. |
+| 6 | Ideas | S | Aparecen, se usan y se descartan según las reglas. |
 
 **Lista de salida:**
 
@@ -411,39 +347,35 @@ Las etapas 4 y 5 no dependen entre sí y pueden ir en paralelo.
 - Sin fallas automáticas de accesibilidad en ninguna pantalla.
 - En un celular de gama media con 4G: contenido principal en 2,5 s o menos, y respuesta a cada toque en 200 ms o menos.
 - Se ve bien de 320 a 1440 px, en claro y oscuro.
-- Copias de seguridad activas y registro de errores del servidor revisado.
 
 ---
 
 ## 9. Plan de tests
 
-| Tipo | Herramienta | Qué cubre | Cuándo corre |
-|---|---|---|---|
-| Unitarios | Vitest | Fechas, progreso, recordatorios e ideas | En cada cambio |
-| Integración | Vitest + PGlite | Migración real: completar, permisos, grupos | En cada cambio |
-| Integración | Vitest + Supabase local | Server Actions y proceso de recordatorios | Antes de fusionar |
-| Extremo a extremo | Playwright | Recorridos completos, en celular y escritorio | Antes de fusionar |
+| Tipo | Herramienta | Qué cubre |
+|---|---|---|
+| Unitarios | Vitest | Fechas, cambios en tareas, progreso, recordatorios e ideas |
+| Integración | Vitest | Guardado: lectura, dos pestañas, falta de espacio, datos dañados y copias |
+| Extremo a extremo | Playwright | Recorridos completos, en celular y escritorio |
 
-**Ya escritos:** 52 tests de Vitest y 18 recorridos de Playwright, que se ejecutan en escritorio y celular contra Supabase local.
+Todos corren en cada cambio. Solo se publica si pasan.
 
 ### Casos críticos ya cubiertos
 
-- **Completar:** guarda la práctica una sola vez, reabrir la quita, usa la fecha local, no suma si la habilidad está en pausa y, en un grupo, la práctica es de quien completa.
-- **Permisos:** alguien externo no ve, crea ni completa; no se asigna a no miembros; el dueño no puede salir; las habilidades ajenas no se ven ni se vinculan.
+- **Tareas:** crear; completar dos veces; deshacer; aplazar; editar cerrando con Esc; confirmar antes de eliminar; límites de fecha en la hora local; paso de medianoche.
+- **Guardado:** falta de espacio sin perder lo escrito; cambios desde otra pestaña; datos dañados; copia descargada y restaurada.
 - **Progreso:** días repetidos, tope de 100 %, límites de semana y semana de creación.
 - **Recordatorios:** cada motivo para callar, el día justo, la pausa tras 3 ignorados y el alto tras 5, el empate, la hora y el máximo diario.
 - **Ideas:** cada umbral, justo antes y justo después; silencio sin datos; descanso de 7 y 30 días.
+- **Accesibilidad:** revisión automática en cada pantalla, en claro y oscuro, y uso completo con teclado.
 
-- **Tareas y acceso (recorridos):** crear, completar, deshacer y recargar; respuesta perdida sin duplicar; errores al completar y al editar; sesión vencida sin perder lo escrito; enlace, código equivocado y privacidad entre cuentas; teclado y accesibilidad.
-
-### Por escribir en cada etapa
+### Por escribir
 
 | Etapa | Tests |
 |---|---|
-| 3 | *E2E:* vincular una tarea, completarla y ver subir el avance. |
-| 5 | *E2E con dos sesiones:* invitar, asignar, completar y verlo desde la otra cuenta. |
-| 6 | *Integración:* 401 sin secreto, dos ejecuciones simultáneas envían un correo, un correo fallido se reintenta y no afecta a otras personas, zonas horarias distintas. |
-| 7 | *E2E:* descartar una idea y que no vuelva al recargar. |
-| 8 | *E2E:* revisión con axe en cada pantalla y el recorrido principal solo con teclado. |
+| 3 | Completar guarda la práctica una vez y reabrir la quita; conversión de datos de la versión 1. Recorrido: vincular, completar y ver subir el avance. |
+| 4 | Recorrido: las cifras de la pantalla coinciden con datos conocidos. |
+| 5 | Recorrido con reloj simulado: aparece a la hora, «Hoy no» lo oculta y no vuelve ese día. |
+| 6 | Recorrido: descartar una idea y que no vuelva al recargar. |
 
-No se persigue un porcentaje de cobertura. La regla es que todo cambio en `domain/` o en la migración llega con su test.
+No se persigue un porcentaje de cobertura. La regla es que todo cambio en `domain/`, `model.ts` o `store.ts` llega con su test.

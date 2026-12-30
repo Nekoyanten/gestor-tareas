@@ -3,12 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/Button';
 import type { LocalDate } from '@/domain/dates';
-import { tomorrow } from './model';
-import type { NewTask } from './schema';
-
-const DRAFT_KEY = 'tarea-sin-guardar';
-/** Conserva lo escrito mientras la persona vuelve a entrar. */
-export const saveDraft = (title: string) => sessionStorage.setItem(DRAFT_KEY, title);
+import { tomorrow, type NewTask } from './model';
 
 const choices = { hoy: 'Hoy', mañana: 'Mañana', nunca: 'Sin fecha', otra: 'Otra fecha' };
 type Choice = keyof typeof choices;
@@ -17,20 +12,15 @@ type Props = {
   defaultChoice: 'hoy' | 'nunca';
   autoFocus: boolean;
   /** Devuelve falso si no se pudo guardar. */
-  onAdd: (task: NewTask) => Promise<boolean>;
+  onAdd: (task: NewTask) => boolean;
 };
 
 export function QuickAdd({ today, defaultChoice, autoFocus, onAdd }: Props) {
   const input = useRef<HTMLInputElement>(null);
-  const failed = useRef<{ id: string; title: string }>(null);
   const [choice, setChoice] = useState<Choice>(defaultChoice);
   const [date, setDate] = useState(today);
 
   useEffect(() => {
-    const draft = sessionStorage.getItem(DRAFT_KEY);
-    if (draft && input.current) input.current.value = draft;
-    sessionStorage.removeItem(DRAFT_KEY);
-
     const focusOnN = (event: KeyboardEvent) => {
       const busy = event.target instanceof Element && event.target.closest('input:not([type=checkbox], [type=radio]), textarea, select, dialog');
       if (event.key.toLowerCase() !== 'n' || event.ctrlKey || event.metaKey || event.altKey || busy) return;
@@ -41,25 +31,16 @@ export function QuickAdd({ today, defaultChoice, autoFocus, onAdd }: Props) {
     return () => document.removeEventListener('keydown', focusOnN);
   }, []);
 
-  const submit = async (event: FormEvent) => {
+  const submit = (event: FormEvent) => {
     event.preventDefault();
     const field = input.current!;
+    field.focus();
     const title = field.value.trim();
-    if (!title) return field.focus();
-
-    // Si es el mismo texto que falló, se reutiliza el id para no duplicar la tarea.
-    const id = failed.current?.title === title ? failed.current.id : crypto.randomUUID();
+    if (!title) return;
     const due = { hoy: today, mañana: tomorrow(today), nunca: null, otra: date || null }[choice];
+    if (!onAdd({ id: crypto.randomUUID(), title, due })) return; // lo escrito se queda en el campo
     field.value = '';
     setChoice(defaultChoice);
-    field.focus();
-    if (await onAdd({ id, title, due })) {
-      if (failed.current?.id === id) failed.current = null;
-      return;
-    }
-    failed.current = { id, title };
-    setChoice(choice);
-    if (!field.value) field.value = title;
   };
 
   return (

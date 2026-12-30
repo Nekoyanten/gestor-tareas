@@ -11,5 +11,5 @@ export default defineConfig({
     { name: 'escritorio', use: { ...devices['Desktop Chrome'] } },
     { name: 'celular', use: { ...devices['Pixel 7'] } },
   ],
-  webServer: { command: 'npm run build && npm start', url: 'http://localhost:3000/entrar', timeout: 120_000, reuseExistingServer: !process.env.CI },
+  webServer: { command: 'npm run build && npm start', url: 'http://localhost:3000', timeout: 120_000, reuseExistingServer: !process.env.CI },
 });

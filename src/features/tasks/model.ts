@@ -1,38 +1,60 @@
-import { addDays, daysBetween, type LocalDate } from '@/domain/dates';
+import { addDays, daysBetween, toLocal, type LocalDate } from '@/domain/dates';
 
-export type Task = { id: string; title: string; notes: string; due: LocalDate | null; done: boolean };
+export type Task = {
+  id: string;
+  title: string;
+  notes: string;
+  due: LocalDate | null;
+  createdAt: string;
+  /** Momento en que se completó, o null si está pendiente. */
+  completedAt: string | null;
+  /** Veces que la fecha se movió hacia adelante. La usa la idea «Aplazada». */
+  postponed: number;
+};
+export type NewTask = Pick<Task, 'id' | 'title' | 'due'>;
 export type TaskPatch = Partial<Pick<Task, 'title' | 'notes' | 'due'>>;
 export type View = 'hoy' | 'pendientes' | 'hechas';
 export type Section = { title: string; tasks: Task[] };
 
-/** Cambio que se muestra antes de que el servidor responda. */
-export type Change = { type: 'put'; task: Task } | { type: 'remove'; id: string };
+const DONE_DAYS = 14;
 
-export function applyChange(tasks: Task[], change: Change): Task[] {
-  if (change.type === 'remove') return tasks.filter((t) => t.id !== change.id);
-  const exists = tasks.some((t) => t.id === change.task.id);
-  return exists ? tasks.map((t) => (t.id === change.task.id ? change.task : t)) : [...tasks, change.task];
-}
+export const addTask = (tasks: Task[], task: NewTask, now: Date): Task[] =>
+  [...tasks, { ...task, notes: '', createdAt: now.toISOString(), completedAt: null, postponed: 0 }];
+
+export const editTask = (tasks: Task[], id: string, patch: TaskPatch): Task[] =>
+  tasks.map((t) => {
+    if (t.id !== id) return t;
+    const postponed = Boolean(t.due && patch.due && patch.due > t.due);
+    return { ...t, ...patch, postponed: t.postponed + (postponed ? 1 : 0) };
+  });
+
+/** Completar dos veces conserva el primer momento. */
+export const setDone = (tasks: Task[], id: string, done: boolean, now: Date): Task[] =>
+  tasks.map((t) => (t.id === id ? { ...t, completedAt: done ? (t.completedAt ?? now.toISOString()) : null } : t));
+
+export const removeTask = (tasks: Task[], id: string): Task[] => tasks.filter((t) => t.id !== id);
 
 const byDue = (a: Task, b: Task) => (a.due ?? '9999').localeCompare(b.due ?? '9999');
 
 /** Reparte las tareas en las secciones de cada vista. Las vacías no se devuelven. */
-export function toSections(tasks: Task[], view: View, today: LocalDate): Section[] {
-  if (view === 'hechas') return [{ title: '', tasks: tasks.filter((t) => t.done) }].filter((s) => s.tasks.length);
+export function toSections(tasks: Task[], view: View, today: LocalDate, timeZone: string): Section[] {
+  const doneOn = (t: Task) => (t.completedAt ? toLocal(new Date(t.completedAt), timeZone).date : null);
+  const pending = tasks.filter((t) => !t.completedAt).toSorted(byDue);
+  const done = tasks.filter((t) => t.completedAt).toSorted((a, b) => b.completedAt!.localeCompare(a.completedAt!));
+  const overdue = { title: 'Vencidas', tasks: pending.filter((t) => t.due !== null && t.due < today) };
+  const dueToday = pending.filter((t) => t.due === today);
 
-  const sorted = tasks.toSorted(byDue);
-  const overdue = (t: Task) => t.due !== null && t.due < today;
-  const sections: Section[] = [
-    { title: 'Vencidas', tasks: sorted.filter((t) => overdue(t) && !(view === 'hoy' && t.done)) },
-    view === 'hoy'
-      ? { title: 'Hoy', tasks: [...sorted.filter((t) => !t.done && t.due === today), ...sorted.filter((t) => t.done)] }
-      : { title: 'Hoy', tasks: sorted.filter((t) => t.due === today) },
-  ];
-  if (view === 'pendientes') {
-    sections.push({ title: 'Próximas', tasks: sorted.filter((t) => t.due !== null && t.due > today) });
-    sections.push({ title: 'Sin fecha', tasks: sorted.filter((t) => t.due === null) });
-  }
-  return sections.filter((s) => s.tasks.length);
+  const sections: Record<View, Section[]> = {
+    hoy: [overdue, { title: 'Hoy', tasks: [...dueToday, ...done.filter((t) => doneOn(t) === today)] }],
+    pendientes: [
+      overdue,
+      { title: 'Hoy', tasks: dueToday },
+      { title: 'Próximas', tasks: pending.filter((t) => t.due !== null && t.due > today) },
+      { title: 'Sin fecha', tasks: pending.filter((t) => t.due === null) },
+    ],
+    hechas: [{ title: '', tasks: done.filter((t) => doneOn(t)! > addDays(today, -DONE_DAYS)) }],
+  };
+  return sections[view].filter((s) => s.tasks.length);
 }
 
 export function formatDue(due: LocalDate, today: LocalDate): string {

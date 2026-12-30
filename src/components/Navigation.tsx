@@ -2,15 +2,15 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { signOut } from '@/features/auth/actions';
 
 const links = [
-  { href: '/hoy', label: 'Hoy' },
+  { href: '/', label: 'Hoy' },
   { href: '/tareas', label: 'Tareas' },
+  { href: '/datos', label: 'Datos' },
 ];
 
 export function Navigation() {
-  const pathname = usePathname();
+  const pathname = usePathname().replace(/(.)\/$/, '$1'); // sin la barra final
   return (
     <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-10 flex border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:inset-y-0 md:right-auto md:w-52 md:flex-col md:gap-1 md:border-t-0 md:border-r md:p-4">
       {links.map(({ href, label }) => (
@@ -19,9 +19,6 @@ export function Navigation() {
           {label}
         </Link>
       ))}
-      <form action={signOut} className="flex flex-1 md:mt-auto md:flex-none">
-        <button className="min-h-14 flex-1 text-soft hover:text-ink md:min-h-11 md:px-3 md:text-left">Salir</button>
-      </form>
     </nav>
   );
 }
