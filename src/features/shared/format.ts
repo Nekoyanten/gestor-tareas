@@ -16,3 +16,9 @@ export function formatDue(due: LocalDate, today: LocalDate): string {
 
 export const formatLongDate = (date: LocalDate) =>
   new Intl.DateTimeFormat('es-CO', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${date}T00:00:00Z`));
+
+const days = (n: number) => (n === 1 ? '1 día' : `${n} días`);
+
+/** «2 de 3 días esta semana», o que ya se cumplió la meta. */
+export const formatWeek = ({ done, target, met }: { done: number; target: number; met: boolean }) =>
+  met ? `meta cumplida, ${days(done)} esta semana` : `${done} de ${days(target)} esta semana`;

@@ -7,7 +7,10 @@ import type { LocalDate } from '@/domain/dates';
 import { downloadBackup } from '@/infra/backup';
 import { clearData, parseData, replaceData, type Data } from '@/infra/store';
 
-const count = (n: number) => (n === 1 ? '1 tarea' : `${n} tareas`);
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+/** «3 tareas», y las habilidades solo si hay. */
+const count = ({ tasks, skills }: Data) =>
+  plural(tasks.length, 'tarea', 'tareas') + (skills.length ? ` y ${plural(skills.length, 'habilidad', 'habilidades')}` : '');
 type Pending = { question: string; button: string; apply: () => boolean; done: string };
 
 export function DataSettings({ data, today }: { data: Data; today: LocalDate }) {
@@ -30,23 +33,23 @@ export function DataSettings({ data, today }: { data: Data; today: LocalDate }) 
     if (!next) return setError('Ese archivo no es una copia de esta aplicación.');
     setError('');
     const restore: Pending = {
-      question: `La copia tiene ${count(next.tasks.length)}. Reemplazará lo que hay ahora (${count(data.tasks.length)}).`,
+      question: `La copia tiene ${count(next)}. Reemplazará lo que hay ahora (${count(data)}).`,
       button: 'Reemplazar', apply: () => replaceData(next), done: 'Copia restaurada',
     };
-    if (data.tasks.length) setPending(restore);
+    if (data.tasks.length || data.skills.length) setPending(restore);
     else confirm(restore);
   };
 
   return (
     <>
       <p className="mt-4 text-soft">
-        Tienes {count(data.tasks.length)}. Están guardadas solo en este navegador: nadie más las ve, pero tampoco aparecen en otro equipo.
-        Si borras los datos del navegador, se pierden.
+        Tienes {count(data)}. Todo está guardado solo en este navegador: nadie más lo ve, pero tampoco aparece en otro equipo.
+        Si borras los datos del navegador, se pierde.
       </p>
 
       <section aria-labelledby="t-copia" className="mt-8 rounded-2xl border border-line bg-surface p-5 shadow-card">
       <h2 id="t-copia" className="text-lg font-semibold">Copia de seguridad</h2>
-      <p className="mt-1 text-soft">Descarga un archivo con todo. Sirve también para pasar tus tareas a otro equipo.</p>
+      <p className="mt-1 text-soft">Descarga un archivo con todo. Sirve también para pasar todo a otro equipo.</p>
       <div className="mt-4 flex flex-wrap gap-2">
         <Button onClick={() => downloadBackup(today)}>Descargar copia</Button>
         <Button variant="outline" onClick={() => file.current?.click()}>Restaurar copia</Button>
@@ -57,9 +60,9 @@ export function DataSettings({ data, today }: { data: Data; today: LocalDate }) 
 
       <section aria-labelledby="t-borrar" className="mt-4 rounded-2xl border border-line bg-surface p-5 shadow-card">
       <h2 id="t-borrar" className="text-lg font-semibold">Borrar todo</h2>
-      <p className="mt-1 text-soft">Elimina todas las tareas de este navegador.</p>
+      <p className="mt-1 text-soft">Elimina las tareas, las habilidades y su historial de este navegador.</p>
       <Button variant="danger" className="mt-4" onClick={() => setPending({
-        question: `Se borrarán ${count(data.tasks.length)}. No se puede deshacer.`, button: 'Sí, borrar todo', apply: clearData, done: 'Datos borrados',
+        question: `Se borrarán ${count(data)}. No se puede deshacer.`, button: 'Sí, borrar todo', apply: clearData, done: 'Datos borrados',
       })}>Borrar todo</Button>
       </section>
 

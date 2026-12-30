@@ -8,7 +8,7 @@ const figtree = Figtree({ variable: '--font-figtree', subsets: ['latin'] });
 
 export const metadata: Metadata = {
   title: { default: 'Gestor de tareas', template: '%s · Gestor de tareas' },
-  description: 'Anota tus tareas y complétalas. Sin cuenta y sin salir de tu navegador.',
+  description: 'Anota tus tareas, complétalas y practica con constancia. Sin cuenta y sin salir de tu navegador.',
 };
 export const viewport: Viewport = {
   themeColor: [

@@ -4,7 +4,7 @@ import { dayProgress } from '@/domain/tasks';
 import { browserZone, useStore, useToday } from '@/infra/hooks';
 import { Loaded } from '@/features/shared/Loaded';
 import { DayProgress } from './DayProgress';
-import { formatLongDate } from './format';
+import { formatLongDate } from '@/features/shared/format';
 import { TaskBoard } from './TaskBoard';
 
 export function TodayView() {
@@ -20,7 +20,7 @@ export function TodayView() {
         </div>
         {progress && progress.total > 0 && <DayProgress {...progress} />}
       </header>
-      <Loaded>{(data, day) => <TaskBoard tasks={data.tasks} view="hoy" today={day} />}</Loaded>
+      <Loaded>{(data, day) => <TaskBoard tasks={data.tasks} skills={data.skills} view="hoy" today={day} />}</Loaded>
     </>
   );
 }

@@ -1,10 +1,11 @@
 import { beforeEach, expect, test, vi } from 'vitest';
-import { addTask, setDone } from '@/domain/tasks';
-import { clearData, getState, parseData, replaceData, STORAGE_KEY, subscribe, updateTasks } from '@/infra/store';
+import { addTask, setDone, type Task } from '@/domain/tasks';
+import { clearData, empty, getState, parseData, replaceData, STORAGE_KEY, subscribe, updateData } from '@/infra/store';
 
 const id = '3f0e8c1a-9b1d-4c53-8a53-0d6f3a1c2b4d';
 const now = new Date('2027-03-05T15:00:00Z');
-const add = (title = 'Leer') => updateTasks((tasks) => addTask(tasks, { id, title, due: '2027-03-05' }, now));
+const updateTasks = (change: (tasks: Task[]) => Task[]) => updateData((data) => ({ ...data, tasks: change(data.tasks) }));
+const add = (title = 'Leer') => updateTasks((tasks) => addTask(tasks, { id, title, due: '2027-03-05', skillId: null }, now));
 const saved = () => localStorage.getItem(STORAGE_KEY);
 
 beforeEach(() => {
@@ -17,7 +18,7 @@ beforeEach(() => {
 });
 
 test('lo guardado se vuelve a leer igual', () => {
-  expect(getState()).toEqual({ status: 'ready', data: { version: 1, tasks: [] } });
+  expect(getState()).toEqual({ status: 'ready', data: empty });
   expect(add()).toBe(true);
   updateTasks((tasks) => setDone(tasks, id, true, now));
   expect(parseData(saved()!)).toMatchObject({ tasks: [{ title: 'Leer', completedAt: now.toISOString() }] });
@@ -38,7 +39,7 @@ test('avisa a la pantalla, y sin cambios entrega el mismo objeto', () => {
 
 test('parte de lo último guardado, aunque lo haya escrito otra pestaña', () => {
   getState();
-  const other = { version: 1, tasks: addTask([], { id: crypto.randomUUID(), title: 'Otra', due: null }, now) };
+  const other = { ...empty, tasks: addTask([], { id: crypto.randomUUID(), title: 'Otra', due: null, skillId: null }, now) };
   localStorage.setItem(STORAGE_KEY, JSON.stringify(other));
   add();
   expect(getState()).toMatchObject({ data: { tasks: [{ title: 'Otra' }, { title: 'Leer' }] } });
@@ -63,13 +64,28 @@ test('unos datos dañados no se sobrescriben sin permiso', () => {
 });
 
 test('una copia solo se acepta con el formato correcto', () => {
-  const [task] = addTask([], { id, title: 'Leer', due: null }, now);
-  const parse = (change: object, version = 1) => parseData(JSON.stringify({ version, tasks: [{ ...task, ...change }] }));
+  const [task] = addTask([], { id, title: 'Leer', due: null, skillId: null }, now);
+  const parse = (change: object, version = 2) => parseData(JSON.stringify({ ...empty, version, tasks: [{ ...task, ...change }] }));
   expect(parse({})).not.toBeNull();
   for (const change of [{ title: '  ' }, { title: 'a'.repeat(201) }, { due: '2027-02-30' }, { id: 'x' }, { completedAt: 'ayer' }]) {
     expect(parse(change)).toBeNull();
   }
-  expect(parse({}, 2)).toBeNull();
+  expect(parse({}, 3)).toBeNull();
   expect(parseData('hola')).toBeNull();
   expect(replaceData(parse({})!)).toBe(true);
+});
+
+test('los datos de la versión 1 se convierten sin perder tareas', () => {
+  const old = { id, title: 'Leer', notes: 'cap. 2', due: null, createdAt: now.toISOString(), completedAt: null, postponed: 1 };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, tasks: [old] }));
+  expect(getState()).toEqual({ status: 'ready', data: { ...empty, tasks: [{ ...old, skillId: null }] } });
+  updateTasks((tasks) => setDone(tasks, id, true, now));
+  expect(JSON.parse(saved()!)).toMatchObject({ version: 2, tasks: [{ notes: 'cap. 2', completedAt: now.toISOString() }] });
+});
+
+test('una habilidad guardada debe tener nombre y una meta de 1 a 7 días', () => {
+  const skill = { id, name: 'Inglés', target: 3, status: 'active', createdAt: now.toISOString() };
+  const parse = (change: object) => parseData(JSON.stringify({ ...empty, skills: [{ ...skill, ...change }] }));
+  expect(parse({})).not.toBeNull();
+  for (const change of [{ name: ' ' }, { target: 0 }, { target: 8 }, { target: 2.5 }, { status: 'otra' }]) expect(parse(change)).toBeNull();
 });

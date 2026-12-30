@@ -11,9 +11,11 @@ export type Task = {
   completedAt: string | null;
   /** Veces que la fecha se movió hacia adelante. La usa la idea «Aplazada». */
   postponed: number;
+  /** Habilidad que se practica al completarla. */
+  skillId: string | null;
 };
-export type NewTask = Pick<Task, 'id' | 'title' | 'due'>;
-export type TaskPatch = Partial<Pick<Task, 'title' | 'notes' | 'due'>>;
+export type NewTask = Pick<Task, 'id' | 'title' | 'due' | 'skillId'>;
+export type TaskPatch = Partial<Pick<Task, 'title' | 'notes' | 'due' | 'skillId'>>;
 export type View = 'hoy' | 'pendientes' | 'hechas';
 export type Section = { title: string; tasks: Task[] };
 

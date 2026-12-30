@@ -3,11 +3,14 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { Button } from '@/components/ui/Button';
 import type { LocalDate } from '@/domain/dates';
+import type { Skill } from '@/domain/skills';
 import { tomorrow, type Task, type TaskPatch } from '@/domain/tasks';
 
 type Props = {
   task: Task;
   today: LocalDate;
+  /** Las que se pueden elegir. */
+  skills: Skill[];
   /** Devuelve falso si no se pudo guardar. */
   onSave: (patch: TaskPatch) => boolean;
   onClose: () => void;
@@ -16,10 +19,10 @@ type Props = {
 
 const field = 'mt-1.5 w-full rounded-xl border border-control bg-surface px-3.5 focus:border-accent';
 
-export function TaskPanel({ task, today, onSave, onClose, onDelete }: Props) {
+export function TaskPanel({ task, today, skills, onSave, onClose, onDelete }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useRef<HTMLInputElement>(null);
-  const [draft, setDraft] = useState<Required<TaskPatch>>({ title: task.title, notes: task.notes, due: task.due });
+  const [draft, setDraft] = useState<Required<TaskPatch>>({ title: task.title, notes: task.notes, due: task.due, skillId: task.skillId });
   const saved = useRef(draft);
   const [error, setError] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -38,14 +41,16 @@ export function TaskPanel({ task, today, onSave, onClose, onDelete }: Props) {
     if (title !== saved.current.title) patch.title = title;
     if (values.notes !== saved.current.notes) patch.notes = values.notes;
     if (values.due !== saved.current.due) patch.due = values.due;
+    if (values.skillId !== saved.current.skillId) patch.skillId = values.skillId;
     if (!Object.keys(patch).length) return;
     const ok = onSave(patch);
     if (ok) saved.current = { ...saved.current, ...patch };
     setError(!ok);
   };
 
-  const setDue = (due: LocalDate | null) => {
-    const next = { ...draft, due };
+  /** Cambia un campo que se elige, no se escribe, y guarda enseguida. */
+  const choose = (patch: TaskPatch) => {
+    const next = { ...draft, ...patch };
     setDraft(next);
     save(next);
   };
@@ -77,11 +82,21 @@ export function TaskPanel({ task, today, onSave, onClose, onDelete }: Props) {
           <input id="panel-due" type="date" value={draft.due ?? ''} className={`${field} h-12`}
             onChange={(e) => setDraft({ ...draft, due: e.target.value || null })} onBlur={() => save()} />
           <div className="mt-2 flex flex-wrap gap-2">
-            <Button variant="chip" onClick={() => setDue(today)}>Hoy</Button>
-            <Button variant="chip" onClick={() => setDue(tomorrow(today))}>Mañana</Button>
-            <Button variant="chip" onClick={() => setDue(null)}>Sin fecha</Button>
+            <Button variant="chip" onClick={() => choose({ due: today })}>Hoy</Button>
+            <Button variant="chip" onClick={() => choose({ due: tomorrow(today) })}>Mañana</Button>
+            <Button variant="chip" onClick={() => choose({ due: null })}>Sin fecha</Button>
           </div>
         </div>
+
+        {skills.length > 0 && (
+          <div>
+            <label htmlFor="panel-skill" className="text-sm font-semibold">Habilidad</label>
+            <select id="panel-skill" value={draft.skillId ?? ''} className={`${field} h-12`} onChange={(e) => choose({ skillId: e.target.value || null })}>
+              <option value="">Ninguna</option>
+              {skills.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </select>
+          </div>
+        )}
 
         <div>
           <label htmlFor="panel-notes" className="text-sm font-semibold">Notas</label>

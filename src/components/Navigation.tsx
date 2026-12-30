@@ -7,6 +7,7 @@ import { Icon, type IconName } from './ui/Icon';
 const links: { href: string; label: string; icon: IconName }[] = [
   { href: '/', label: 'Hoy', icon: 'hoy' },
   { href: '/tareas', label: 'Tareas', icon: 'tareas' },
+  { href: '/habilidades', label: 'Habilidades', icon: 'habilidades' },
   { href: '/datos', label: 'Datos', icon: 'datos' },
 ];
 

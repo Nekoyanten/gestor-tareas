@@ -15,7 +15,7 @@ export function TasksView() {
         <Link href="/tareas" aria-current={view === 'pendientes' ? 'page' : undefined} className={tab}>Pendientes</Link>
         <Link href="/tareas?ver=hechas" aria-current={view === 'hechas' ? 'page' : undefined} className={tab}>Hechas</Link>
       </nav>
-      <Loaded>{(data, today) => <TaskBoard key={view} tasks={data.tasks} view={view} today={today} />}</Loaded>
+      <Loaded>{(data, today) => <TaskBoard key={view} tasks={data.tasks} skills={data.skills} view={view} today={today} />}</Loaded>
     </>
   );
 }

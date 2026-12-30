@@ -49,14 +49,14 @@ La descripción dejaba estos puntos abiertos. Cada uno se resolvió con la opci�
 
 ## 2. Pantallas y navegación
 
-Barra inferior en celular, columna izquierda en escritorio. Hoy hay tres destinos: Hoy, Tareas y Datos. Al construir Habilidades y Progreso, Datos pasa a un enlace secundario.
+Barra inferior en celular, columna izquierda en escritorio. Hoy hay cuatro destinos: Hoy, Tareas, Habilidades y Datos. Al construir Progreso, Datos pasa a un enlace secundario.
 
 | Ruta | Pantalla | Propósito |
 |---|---|---|
 | `/` | **Hoy** | Lo vencido y lo de hoy. Es la pantalla de inicio. |
 | `/tareas` | **Tareas** | Todas mis tareas pendientes: Vencidas, Hoy, Próximas, Sin fecha. «Hechas» muestra los últimos 14 días. |
-| `/habilidades` | **Habilidades** | Lista con el avance semanal. Crear, pausar y marcar como lograda. |
-| `/habilidades?id=…` | Habilidad | Semanas recientes, tareas vinculadas y «Practiqué hoy». |
+| `/habilidades` | **Habilidades** | Lista con el avance semanal. Crear una nueva. |
+| `/habilidades?id=…` | Habilidad | «Practiqué hoy», semanas recientes, tareas vinculadas y ajustes: renombrar, cambiar la meta, pausar, marcar como lograda o eliminar. |
 | `/progreso` | **Progreso** | Semana de tareas, constancia por habilidad e ideas. |
 | `/datos` | **Datos** | Descargar una copia, restaurarla o borrar todo. |
 
@@ -91,7 +91,7 @@ Una tarea se edita en un **panel** sobre la lista: lateral en escritorio, inferi
 | Cargando | El título y la navegación reales, con 3 filas grises. Sin ruedas giratorias. |
 | Hoy, vacío | «Nada para hoy.» y el campo de nueva tarea enfocado. |
 | Hoy, todo hecho | «Terminaste lo de hoy.» |
-| Habilidades, vacío | «Elige algo que quieras practicar, por ejemplo inglés.» y «Nueva habilidad». |
+| Habilidades, vacío | «Elige algo que quieras practicar, por ejemplo inglés.» y el formulario abierto. |
 | Progreso, sin datos | «Aquí verás tu semana cuando completes tu primera tarea.» |
 | El navegador no puede guardar | Nada cambia y un aviso lo explica. |
 | Falla al crear una tarea | El texto se queda en el campo. Nunca se pierde lo escrito. |
@@ -102,13 +102,14 @@ Una tarea se edita en un **panel** sobre la lista: lateral en escritorio, inferi
 
 ## 3. Modelo de datos
 
-Un solo objeto en `localStorage`, con la clave `gestor-tareas`, validado con Zod al leerlo. Está en `src/lib/store.ts`.
+Un solo objeto en `localStorage`, con la clave `gestor-tareas`, validado con Zod al leerlo. Está en `src/infra/store.ts`.
 
 ```ts
 type Data = {
-  version: 1;          // sube cuando cambia el formato; al leer se convierte lo anterior
+  version: 2;          // sube cuando cambia el formato; al leer se convierte lo anterior
   tasks: Task[];
-  // etapa 3: skills, practices
+  skills: Skill[];
+  practices: Practice[];
   // etapa 5: reminders
   // etapa 6: ideaResponses
 };
@@ -116,9 +117,9 @@ type Data = {
 
 | Tipo | Campos | Notas |
 |---|---|---|
-| `Task` | `id`, `title`, `notes`, `due`, `createdAt`, `completedAt`, `postponed` | Sin `completedAt` = pendiente. `postponed` sube solo cuando una fecha existente se mueve hacia adelante. |
-| `Skill` (etapa 3) | `id`, `name`, `weeklyTarget` (1 a 7), `status`, `createdAt` | `active`, `paused` o `achieved`. La tarea suma un `skillId` opcional. |
-| `Practice` (etapa 3) | `skillId`, `taskId`, `date` | Sin tarea = registrada a mano. |
+| `Task` | `id`, `title`, `notes`, `due`, `createdAt`, `completedAt`, `postponed`, `skillId` | Sin `completedAt` = pendiente. `postponed` sube solo cuando una fecha existente se mueve hacia adelante. |
+| `Skill` | `id`, `name`, `target` (1 a 7), `status`, `createdAt` | `active`, `paused` o `achieved`. Al eliminarla se borra su historial y sus tareas quedan sin habilidad. |
+| `Practice` | `skillId`, `taskId`, `date` | Sin tarea = registrada a mano. Si se elimina una tarea completada, su práctica se conserva. |
 | `Reminder` (etapa 5) | `skillId`, `kind`, `date`, `dismissedAt` | Máximo uno al día. |
 | `IdeaResponse` (etapa 6) | `kind`, `subject`, `response`, `date` | Evita repetir una idea descartada. |
 | Grupo (posterior) | `id`, `name`, miembros; la tarea suma `groupId` y responsable | Necesita servidor. |
@@ -128,7 +129,7 @@ type Data = {
 ### Reglas del guardado
 
 - Cada cambio lee lo último guardado, aplica una función pura y escribe todo de nuevo. Así dos pestañas no se pisan.
-- Completar una tarea y registrar su práctica será un solo guardado. Completarla dos veces no cambia nada, y reabrirla deshace ambas.
+- Completar una tarea y registrar su práctica es un solo guardado. Completarla dos veces no cambia nada, y reabrirla deshace ambas.
 - Si el navegador rechaza el guardado, los datos anteriores quedan intactos.
 - Los datos que no se pueden leer nunca se sobrescriben sin permiso.
 - `localStorage` admite unos 5 MB, muy por encima de años de tareas. Algunos navegadores lo borran si la página no se visita en mucho tiempo: se pide almacenamiento persistente y se ofrece la copia.
@@ -143,7 +144,7 @@ La semana va de lunes a domingo, en la zona horaria de la persona.
 | Constancia | Semanas cumplidas de las últimas 8 terminadas. No cuenta la actual ni la semana en que se creó la habilidad. |
 | Tareas de la semana | Las que completé, por día, y la diferencia con el mismo tramo de la semana anterior. |
 
-Limitación aceptada: si cambia la meta, las semanas pasadas se comparan con la meta nueva.
+Limitación aceptada: si cambia la meta, las semanas pasadas se comparan con la meta nueva. Las semanas en pausa cuentan como no cumplidas.
 
 ---
 
@@ -233,7 +234,7 @@ El acento se reserva para la acción principal, lo completado y el avance. El co
 |---|---|
 | `QuickAdd` | Campo siempre visible. Al escribir aparecen las opciones de fecha. Al guardar queda listo para otra. |
 | `TaskRow` | Círculo, título y un solo dato secundario por lado. Tocar el círculo completa; tocar el texto abre el panel. |
-| `TaskPanel` | Título, fecha, notas, habilidad (etapa 3) y «Eliminar», que pide confirmar. Guarda al salir de cada campo. |
+| `TaskPanel` | Título, fecha, notas, habilidad y «Eliminar», que pide confirmar. Guarda al salir de cada campo. |
 | `WeekDots` | Siete puntos, de lunes a domingo. Con texto alternativo: «2 de 3 días esta semana». |
 | `Notice` | Línea con recordatorio o idea y como máximo dos acciones. |
 | `Toast` | Deshacer y errores. Se anuncia a lectores de pantalla. |
@@ -251,7 +252,7 @@ Movimiento: solo al completar (tachado de 150 ms) y al abrir el panel (200 ms). 
 1. Crear, editar, completar, reabrir y eliminar tareas. **Hecho.**
 2. «Hoy» y «Tareas», con todos sus estados. **Hecho.**
 3. Copia de seguridad. **Hecho.**
-4. Habilidades, vínculo con tareas y «Practiqué hoy».
+4. Habilidades, vínculo con tareas y «Practiqué hoy». **Hecho.**
 5. Progreso semanal y constancia.
 6. Recordatorios dentro de la app.
 7. Las cuatro ideas.
@@ -286,20 +287,7 @@ Sin librería de estado global: `useSyncExternalStore` conecta React con lo guar
 
 ### Estructura
 
-```
-src/
-  app/
-    page.tsx            # Hoy
-    tareas/  datos/     # después: habilidades/  progreso/
-    error.tsx  not-found.tsx
-  features/
-    tasks/   model.ts  TodayView.tsx  TasksView.tsx  TaskBoard.tsx  QuickAdd.tsx  TaskRow.tsx  TaskPanel.tsx
-    datos/   DataView.tsx  DataSettings.tsx
-  domain/    dates, progress, reminders, ideas   # reglas puras
-  components/  Button, Loaded, Navigation, TaskSkeleton
-  lib/       store.ts  hooks.ts  backup.ts
-tests/unit/  tests/e2e/
-```
+Las capas, qué puede usar cada una y por qué están en [ARQUITECTURA.md](ARQUITECTURA.md).
 
 ### Servidor y cliente
 
@@ -309,8 +297,8 @@ Las páginas (`page.tsx`) son componentes de servidor: se generan al compilar, c
 
 | Qué | Dónde vive |
 |---|---|
-| Tareas | `localStorage`, mediante `store.ts` |
-| Vista de Tareas (pendientes o hechas) | URL: `/tareas?ver=hechas` |
+| Tareas, habilidades y prácticas | `localStorage`, mediante `store.ts` |
+| Vista de Tareas y habilidad abierta | URL: `/tareas?ver=hechas`, `/habilidades?id=…` |
 | Panel abierto, texto en curso | `useState` |
 | Fecha de hoy | Se recalcula cada minuto y al volver a la pestaña |
 
@@ -321,8 +309,8 @@ Las funciones que guardan devuelven `true` o `false`. Quien las llama decide el 
 ### Convenciones
 
 - Código en inglés; textos de la interfaz y rutas en español.
-- `domain/` y los `model.ts` no importan nada de React ni Next.js.
-- Una función de una carpeta de `features/` no importa componentes de otra. Lo común sube a `components/`.
+- `domain/` no importa nada de React ni Next.js.
+- Una función de una carpeta de `features/` no importa componentes de otra. Lo común sube a `features/shared/` o `components/ui/`.
 - Las fechas sin hora son texto `AAAA-MM-DD`. «Hoy» siempre sale de `toLocal(new Date(), zona)`.
 - Si cambia el formato guardado, sube `version` y se escribe la conversión con su test.
 

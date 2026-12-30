@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import type { LocalDate } from '@/domain/dates';
+import type { Skill } from '@/domain/skills';
 import { toSections, type Task, type View } from '@/domain/tasks';
 import { browserZone } from '@/infra/hooks';
 import { EmptyState } from './EmptyState';
@@ -17,7 +18,7 @@ const empty: Record<View, { title: string; text: string }> = {
 };
 
 /** Solo dibuja: las secciones salen del dominio y las acciones, de useTaskActions. */
-export function TaskBoard({ tasks, view, today }: { tasks: Task[]; view: View; today: LocalDate }) {
+export function TaskBoard({ tasks, skills, view, today }: { tasks: Task[]; skills: Skill[]; view: View; today: LocalDate }) {
   const [open, setOpen] = useState<Task | null>(null);
   const actions = useTaskActions(today, { announceLater: view === 'hoy' });
   const sections = toSections(tasks, view, today, browserZone());
@@ -28,7 +29,7 @@ export function TaskBoard({ tasks, view, today }: { tasks: Task[]; view: View; t
   return (
     <>
       {view !== 'hechas' && (
-        <QuickAdd today={today} defaultChoice={view === 'hoy' ? 'hoy' : 'nunca'} autoFocus={shown.length === 0} onAdd={actions.add} />
+        <QuickAdd today={today} skills={skills.filter((s) => s.status === 'active')} defaultChoice={view === 'hoy' ? 'hoy' : 'nunca'} autoFocus={shown.length === 0} onAdd={actions.add} />
       )}
       {allDone && (
         <p className="mt-8 flex items-center gap-3 rounded-2xl bg-lime px-5 py-4 text-lg font-semibold text-on-lime">
@@ -50,7 +51,7 @@ export function TaskBoard({ tasks, view, today }: { tasks: Task[]; view: View; t
             )}
             <ul className={`rounded-2xl border bg-surface px-3 shadow-card ${late ? 'border-warning/40' : 'border-line'}`}>
               {section.tasks.map((task) => (
-                <TaskRow key={task.id} task={task} today={today} showDue={section.title !== 'Hoy'}
+                <TaskRow key={task.id} task={task} skillName={skills.find((s) => s.id === task.skillId)?.name} today={today} showDue={section.title !== 'Hoy'}
                   onToggle={() => actions.toggle(task.id, !task.completedAt)} onOpen={() => setOpen(task)} />
               ))}
             </ul>
@@ -58,7 +59,7 @@ export function TaskBoard({ tasks, view, today }: { tasks: Task[]; view: View; t
         );
       })}
       {open && (
-        <TaskPanel key={open.id} task={open} today={today} onSave={(patch) => actions.edit(open.id, patch)}
+        <TaskPanel key={open.id} task={open} today={today} skills={skills.filter((s) => s.status === 'active' || s.id === open.skillId)} onSave={(patch) => actions.edit(open.id, patch)}
           onClose={() => setOpen(null)} onDelete={() => remove(open.id)} />
       )}
     </>

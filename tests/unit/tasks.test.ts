@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'vitest';
 import { addTask, dayProgress, editTask, removeTask, setDone, toSections, type Task, type View } from '@/domain/tasks';
-import { formatDue } from '@/features/tasks/format';
+import { formatDue } from '@/features/shared/format';
 
 const today = '2027-03-05'; // viernes
 const zone = 'America/Bogota';
 const now = new Date('2027-03-05T15:00:00Z');
 const task = (id: string, due: string | null, completedAt: string | null = null): Task =>
-  ({ id, title: id, notes: '', due, createdAt: '2027-01-01T00:00:00.000Z', completedAt, postponed: 0 });
+  ({ id, title: id, notes: '', due, createdAt: '2027-01-01T00:00:00.000Z', completedAt, postponed: 0, skillId: null });
 const names = (tasks: Task[], view: View) => toSections(tasks, view, today, zone).map((s) => [s.title, s.tasks.map((t) => t.id)]);
 
 describe('secciones', () => {
@@ -36,8 +36,8 @@ describe('cambios', () => {
   const list = [task('a', today), task('b', null)];
 
   test('crear agrega una tarea pendiente', () => {
-    expect(addTask([], { id: 'a', title: 'Leer', due: today }, now)).toEqual([
-      { id: 'a', title: 'Leer', due: today, notes: '', createdAt: now.toISOString(), completedAt: null, postponed: 0 },
+    expect(addTask([], { id: 'a', title: 'Leer', due: today, skillId: null }, now)).toEqual([
+      { id: 'a', title: 'Leer', due: today, notes: '', createdAt: now.toISOString(), completedAt: null, postponed: 0, skillId: null },
     ]);
   });
   test('completar dos veces conserva la primera hora, y reabrir la quita', () => {

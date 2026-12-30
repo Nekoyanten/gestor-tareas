@@ -2,15 +2,18 @@
 
 import { toast } from 'sonner';
 import type { LocalDate } from '@/domain/dates';
-import { addTask, editTask, removeTask, setDone, type NewTask, type Task, type TaskPatch } from '@/domain/tasks';
-import { updateTasks } from '@/infra/store';
-import { formatDue } from './format';
+import { weekProgress } from '@/domain/progress';
+import { practiceDays } from '@/domain/skills';
+import { addTask, removeTask, type NewTask, type TaskPatch } from '@/domain/tasks';
+import { completeTask, updateTask, type Workspace } from '@/domain/workspace';
+import { formatDue, formatWeek } from '@/features/shared/format';
+import { save } from '@/features/shared/save';
+import { browserZone } from '@/infra/hooks';
 
-/** Aplica el cambio o avisa que el navegador no pudo guardarlo. */
-function save(change: (tasks: Task[]) => Task[]): boolean {
-  const ok = updateTasks(change);
-  if (!ok) toast.error('No pudimos guardar en este navegador. Puede que no quede espacio.', { id: 'guardar', duration: 10_000 });
-  return ok;
+/** «Hecha», y si la tarea tiene habilidad, cómo va la semana con ella. */
+function doneText({ tasks, skills, practices }: Workspace, taskId: string, today: LocalDate): string {
+  const skill = skills.find((s) => s.id === tasks.find((t) => t.id === taskId)?.skillId);
+  return skill ? `Hecha. ${skill.name}: ${formatWeek(weekProgress(practiceDays(practices, skill.id), skill.target, today))}` : 'Hecha';
 }
 
 /**
@@ -20,7 +23,7 @@ function save(change: (tasks: Task[]) => Task[]): boolean {
  */
 export function useTaskActions(today: LocalDate, { announceLater }: { announceLater: boolean }) {
   const add = (task: NewTask) => {
-    const ok = save((all) => addTask(all, task, new Date()));
+    const ok = save((data) => ({ ...data, tasks: addTask(data.tasks, task, new Date()) }));
     if (ok && announceLater && (task.due === null || task.due > today)) {
       toast.success(task.due ? `Guardada para ${formatDue(task.due, today)}` : 'Guardada sin fecha');
     }
@@ -28,16 +31,22 @@ export function useTaskActions(today: LocalDate, { announceLater }: { announceLa
   };
 
   const toggle = (id: string, done: boolean): boolean => {
-    if (!save((all) => setDone(all, id, done, new Date()))) return false;
-    if (done) toast.success('Hecha', { id, duration: 5000, action: { label: 'Deshacer', onClick: () => toggle(id, false) } });
+    let text = '';
+    const ok = save((data) => {
+      const next = completeTask(data, id, done, new Date(), browserZone());
+      text = doneText(next, id, today);
+      return next;
+    });
+    if (!ok) return false;
+    if (done) toast.success(text, { id, duration: 5000, action: { label: 'Deshacer', onClick: () => toggle(id, false) } });
     else toast.dismiss(id);
     return true;
   };
 
-  const edit = (id: string, patch: TaskPatch) => save((all) => editTask(all, id, patch));
+  const edit = (id: string, patch: TaskPatch) => save((data) => updateTask(data, id, patch, browserZone()));
 
   const remove = (id: string) => {
-    const ok = save((all) => removeTask(all, id));
+    const ok = save((data) => ({ ...data, tasks: removeTask(data.tasks, id) }));
     if (ok) toast.success('Tarea eliminada', { id });
     return ok;
   };

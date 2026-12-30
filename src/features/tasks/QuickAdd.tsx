@@ -2,23 +2,28 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/Button';
+import { ChipRadio } from '@/components/ui/ChipRadio';
 import { Icon } from '@/components/ui/Icon';
 import type { LocalDate } from '@/domain/dates';
+import type { Skill } from '@/domain/skills';
 import { tomorrow, type NewTask } from '@/domain/tasks';
 
 const choices = { hoy: 'Hoy', mañana: 'Mañana', nunca: 'Sin fecha', otra: 'Otra fecha' };
 type Choice = keyof typeof choices;
 type Props = {
   today: LocalDate;
+  /** Habilidades activas. */
+  skills: Skill[];
   defaultChoice: 'hoy' | 'nunca';
   autoFocus: boolean;
   /** Devuelve falso si no se pudo guardar. */
   onAdd: (task: NewTask) => boolean;
 };
 
-export function QuickAdd({ today, defaultChoice, autoFocus, onAdd }: Props) {
+export function QuickAdd({ today, skills, defaultChoice, autoFocus, onAdd }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const [choice, setChoice] = useState<Choice>(defaultChoice);
+  const [skillId, setSkillId] = useState('');
   const [date, setDate] = useState(today);
 
   useEffect(() => {
@@ -39,9 +44,10 @@ export function QuickAdd({ today, defaultChoice, autoFocus, onAdd }: Props) {
     const title = field.value.trim();
     if (!title) return;
     const due = { hoy: today, mañana: tomorrow(today), nunca: null, otra: date || null }[choice];
-    if (!onAdd({ id: crypto.randomUUID(), title, due })) return; // lo escrito se queda en el campo
+    if (!onAdd({ id: crypto.randomUUID(), title, due, skillId: skillId || null })) return; // lo escrito se queda en el campo
     field.value = '';
     setChoice(defaultChoice);
+    setSkillId('');
   };
 
   return (
@@ -53,18 +59,23 @@ export function QuickAdd({ today, defaultChoice, autoFocus, onAdd }: Props) {
           className="peer h-14 min-w-0 flex-1 bg-transparent pr-2 text-[1.05rem] outline-none placeholder:text-soft" />
         <Button type="submit" className="peer-placeholder-shown:invisible">Agregar</Button>
       </div>
-      <fieldset className="hidden flex-wrap items-center gap-2 border-t border-line px-3 py-3 [form:has(input[name=title]:not(:placeholder-shown))_&]:flex">
-        <legend className="sr-only">¿Para cuándo?</legend>
-        {(Object.keys(choices) as Choice[]).map((option) => (
-          <label key={option} className="inline-flex min-h-10 items-center rounded-full border border-line px-3.5 text-sm text-soft transition-colors hover:text-ink has-checked:border-accent has-checked:bg-accent has-checked:font-semibold has-checked:text-on-accent has-focus-visible:outline-2 has-focus-visible:outline-accent">
-            <input type="radio" name="when" className="sr-only" checked={choice === option} onChange={() => setChoice(option)} />
-            {choices[option]}
-          </label>
-        ))}
-        {choice === 'otra' && (
-          <input type="date" aria-label="Fecha" value={date} onChange={(e) => setDate(e.target.value)} className="h-10 rounded-full border border-control bg-surface px-3.5 text-sm" />
+      <div className="hidden flex-wrap items-center gap-2 border-t border-line px-3 py-3 [form:has(input[name=title]:not(:placeholder-shown))_&]:flex">
+        <fieldset className="contents">
+          <legend className="sr-only">¿Para cuándo?</legend>
+          {(Object.keys(choices) as Choice[]).map((option) => (
+            <ChipRadio key={option} name="when" checked={choice === option} onChange={() => setChoice(option)}>{choices[option]}</ChipRadio>
+          ))}
+          {choice === 'otra' && (
+            <input type="date" aria-label="Fecha" value={date} onChange={(e) => setDate(e.target.value)} className="h-10 rounded-full border border-control bg-surface px-3.5 text-sm" />
+          )}
+        </fieldset>
+        {skills.length > 0 && (
+          <select aria-label="Habilidad" value={skillId} onChange={(e) => setSkillId(e.target.value)} className="h-10 max-w-full rounded-full border border-control bg-surface px-3 text-sm">
+            <option value="">Sin habilidad</option>
+            {skills.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </select>
         )}
-      </fieldset>
+      </div>
     </form>
   );
 }

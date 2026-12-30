@@ -1,6 +1,6 @@
 # Gestor de tareas
 
-Aplicación web para anotar tareas, completarlas y, más adelante, practicar habilidades con constancia. Se abre y se usa: sin cuenta, en celular y escritorio, en tema claro y oscuro.
+Aplicación web para anotar tareas, completarlas y practicar habilidades con constancia. Una tarea puede servir para practicar una habilidad: al completarla, la práctica se anota sola. Se abre y se usa: sin cuenta, en celular y escritorio, en tema claro y oscuro.
 
 **[Abrir la aplicación](https://nekoyanten.github.io/gestor-tareas/)**
 
@@ -10,15 +10,19 @@ Aplicación web para anotar tareas, completarlas y, más adelante, practicar hab
 |---|---|
 | ![Panel de edición](docs/capturas/panel.png) | <img src="docs/capturas/celular.png" alt="Lista de tareas en un celular" width="260"> |
 
+![Pantalla Habilidades](docs/capturas/habilidades.png)
+
 ## Qué hace hoy
 
 - Anotar una tarea con Enter y elegir para cuándo.
 - Ver lo vencido y lo de hoy; en «Tareas», todo lo pendiente por fecha y lo hecho en 14 días.
 - Completar con un toque y deshacer.
+- Crear habilidades con una meta de días por semana, vincularles tareas o anotar «Practiqué hoy».
+- Ver la semana de cada habilidad y cuántas de las últimas ocho cumplieron la meta.
 - Descargar una copia de los datos y restaurarla en otro equipo.
 - Usarla solo con teclado: `N` lleva a la nueva tarea.
 
-**En construcción:** habilidades, progreso, recordatorios e ideas. Sus reglas de cálculo ya existen en `src/domain` y están probadas; falta la interfaz. El plan está en la [especificación](docs/ESPECIFICACION.md).
+**En construcción:** resumen de progreso, recordatorios e ideas. Sus reglas de cálculo ya existen en `src/domain` y están probadas; falta la interfaz. El plan está en la [especificación](docs/ESPECIFICACION.md).
 
 ## Dónde quedan los datos
 
@@ -31,6 +35,8 @@ La primera versión usaba una base de datos en la nube. Se reemplazó para que c
 Next.js 16 exportado como sitio estático, React 19, TypeScript, Tailwind CSS 4 y Zod. Tests con Vitest y Playwright.
 
 - **Las reglas son funciones puras**, separadas de React, y se prueban sin navegador.
+- **La tarea y su práctica se guardan juntas**, así que nunca queda una sin la otra.
+- **El formato guardado tiene versión.** Los datos anteriores a las habilidades se convierten al abrir la app.
 - **Lo guardado se valida al leerlo.** Si está dañado no se sobrescribe: se ofrece descargarlo.
 - **Un fallo al guardar no pierde lo escrito.**
 - **Dos pestañas abiertas** muestran siempre lo mismo.
@@ -62,10 +68,12 @@ Capas que solo miran hacia adentro. ESLint rechaza una importación en la direcc
 src/app/              rutas: solo arman la pantalla con lo de features
 src/features/         pantallas por función
   tasks/              lista, panel, campo rápido y useTaskActions (los casos de uso)
+  habilidades/        lista, detalle y useSkillActions
+  shared/             lo que usan varias: carga, guardado con aviso, formato de textos
   datos/              copia de seguridad
-src/components/ui/    piezas visuales compartidas: botón, ícono, esqueleto
+src/components/ui/    piezas visuales compartidas: botón, ícono, opciones, semana
 src/infra/            guardado en el navegador, copia y reloj
-src/domain/           entidades y reglas puras: tareas, fechas, progreso, recordatorios, ideas
+src/domain/           entidades y reglas puras: tareas, habilidades, fechas, progreso, recordatorios, ideas
 tests/                unitarios (dominio y guardado) y recorridos en navegador
 ```
 
