@@ -17,14 +17,25 @@ const empty: Record<View, { title: string; text: string }> = {
   hechas: { title: 'Aquí verás lo que completes en los últimos 14 días.', text: 'Completa una tarea tocando su círculo.' },
 };
 
+type Props = {
+  tasks: Task[];
+  skills: Skill[];
+  view: View;
+  today: LocalDate;
+  /** Tarea cuyo panel se muestra al entrar. */
+  openId?: string | null;
+  onPanelClose?: () => void;
+};
+
 /** Solo dibuja: las secciones salen del dominio y las acciones, de useTaskActions. */
-export function TaskBoard({ tasks, skills, view, today }: { tasks: Task[]; skills: Skill[]; view: View; today: LocalDate }) {
-  const [open, setOpen] = useState<Task | null>(null);
+export function TaskBoard({ tasks, skills, view, today, openId, onPanelClose }: Props) {
+  const [open, setOpen] = useState<Task | null>(() => tasks.find((t) => t.id === openId) ?? null);
+  const close = () => { setOpen(null); onPanelClose?.(); };
   const actions = useTaskActions(today, { announceLater: view === 'hoy' });
   const sections = toSections(tasks, view, today, browserZone());
   const shown = sections.flatMap((s) => s.tasks);
   const allDone = view === 'hoy' && shown.length > 0 && shown.every((t) => t.completedAt);
-  const remove = (id: string) => { if (actions.remove(id)) setOpen(null); };
+  const remove = (id: string) => { if (actions.remove(id)) close(); };
 
   return (
     <>
@@ -60,7 +71,7 @@ export function TaskBoard({ tasks, skills, view, today }: { tasks: Task[]; skill
       })}
       {open && (
         <TaskPanel key={open.id} task={open} today={today} skills={skills.filter((s) => s.status === 'active' || s.id === open.skillId)} onSave={(patch) => actions.edit(open.id, patch)}
-          onClose={() => setOpen(null)} onDelete={() => remove(open.id)} />
+          onClose={close} onDelete={() => remove(open.id)} />
       )}
     </>
   );

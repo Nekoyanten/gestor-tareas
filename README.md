@@ -1,6 +1,6 @@
 # Gestor de tareas
 
-Aplicación web para anotar tareas, completarlas y practicar habilidades con constancia. Una tarea puede servir para practicar una habilidad: al completarla, la práctica se anota sola. Se abre y se usa: sin cuenta, en celular y escritorio, en tema claro y oscuro.
+Aplicación web para anotar tareas, completarlas y practicar habilidades con constancia, con sugerencias según cómo se usa. Una tarea puede servir para practicar una habilidad: al completarla, la práctica se anota sola. Se abre y se usa: sin cuenta, en celular y escritorio, en tema claro y oscuro.
 
 **[Abrir la aplicación](https://nekoyanten.github.io/gestor-tareas/)**
 
@@ -23,16 +23,30 @@ Aplicación web para anotar tareas, completarlas y practicar habilidades con con
 - Ver la semana de cada habilidad y cuántas de las últimas ocho cumplieron la meta.
 - Ver en «Progreso» las tareas hechas día por día, comparadas con la semana pasada a la misma altura.
 - Recibir en «Hoy» un aviso, como máximo uno al día, cuando a una habilidad le quedan los días justos para cumplir la meta.
+- Recibir ideas según cómo se trabaja, y descartarlas.
 - Descargar una copia de los datos y restaurarla en otro equipo.
 - Usarla solo con teclado: `N` lleva a la nueva tarea.
 
-**En construcción:** ideas a partir del uso. Sus reglas de cálculo ya existen en `src/domain` y están probadas; falta la interfaz. El plan está en la [especificación](docs/ESPECIFICACION.md).
+El diseño, las reglas exactas y lo que queda para después están en la [especificación](docs/ESPECIFICACION.md).
+
+## Ideas según el uso
+
+Cuatro reglas miran los últimos 28 días. Cada una muestra el dato en que se basa y propone un paso:
+
+| Idea | Cuándo aparece |
+|---|---|
+| **Sobrecarga** | Hoy hay cinco tareas o más, y al menos el doble de las que se suelen completar en un día |
+| **Aplazada** | Una tarea se ha movido tres veces o más |
+| **Ajustar la meta** | Cuatro semanas seguidas sin cumplirla, pero con algo de práctica |
+| **Mejor momento** | La mitad o más de las tareas se completan en la misma franja del día |
+
+Sin datos suficientes no se muestra ninguna. Una idea descartada no vuelve en 30 días.
 
 ## Recordatorios que no cansan
 
 ![Recordatorio en la pantalla Hoy](docs/capturas/recordatorio.png)
 
-Son reglas sencillas sobre los datos de la persona, sin modelos de IA:
+También son reglas sobre los datos de la persona, sin modelos de IA: gratuitas, explicables y fáciles de probar.
 
 - **Avisa lo más tarde que todavía sirve:** cuando los días que faltan para la meta igualan a los que quedan de la semana.
 - **A la hora en que la persona suele practicar,** una hora antes. Sin historial suficiente, desde las 6 p. m.
@@ -86,6 +100,7 @@ src/features/         pantallas por función
   tasks/              lista, panel, campo rápido y useTaskActions (los casos de uso)
   habilidades/        lista, detalle y useSkillActions
   progreso/           resumen de la semana
+  ideas/              tarjeta de una idea, la de «Hoy» y la lista
   shared/             lo que usan varias: carga, guardado con aviso, formato de textos
   datos/              copia de seguridad
 src/components/ui/    piezas visuales compartidas: botón, ícono, opciones, semana, columnas

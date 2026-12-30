@@ -57,7 +57,7 @@ Barra inferior en celular, columna izquierda en escritorio. Hay cuatro destinos:
 | `/tareas` | **Tareas** | Todas mis tareas pendientes: Vencidas, Hoy, Próximas, Sin fecha. «Hechas» muestra los últimos 14 días. |
 | `/habilidades` | **Habilidades** | Lista con el avance semanal. Crear una nueva. |
 | `/habilidades?id=…` | Habilidad | «Practiqué hoy», semanas recientes, tareas vinculadas y ajustes: renombrar, cambiar la meta, pausar, marcar como lograda o eliminar. |
-| `/progreso` | **Progreso** | Semana de tareas y constancia por habilidad. Las ideas se suman en la etapa 6. |
+| `/progreso` | **Progreso** | Semana de tareas, constancia por habilidad e ideas. |
 | `/datos` | **Datos** | Descargar una copia, restaurarla o borrar todo. |
 
 Una tarea se edita en un **panel** sobre la lista: lateral en escritorio, inferior en celular. No tiene página propia en la versión 1.
@@ -106,12 +106,12 @@ Un solo objeto en `localStorage`, con la clave `gestor-tareas`, validado con Zod
 
 ```ts
 type Data = {
-  version: 3;          // sube cuando cambia el formato; al leer se convierte lo anterior
+  version: 4;          // sube cuando cambia el formato; al leer se convierte lo anterior
   tasks: Task[];
   skills: Skill[];
   practices: Practice[];
   reminders: SentReminder[];
-  // etapa 6: ideaResponses
+  ideaResponses: IdeaResponse[];
 };
 ```
 
@@ -121,7 +121,7 @@ type Data = {
 | `Skill` | `id`, `name`, `target` (1 a 7), `status`, `createdAt` | `active`, `paused` o `achieved`. Al eliminarla se borra su historial y sus tareas quedan sin habilidad. |
 | `Practice` | `skillId`, `taskId`, `date`, `hour` | `hour` es la hora local en que se registró, para calcular la de los recordatorios. Sin tarea = registrada a mano. Si se elimina una tarea completada, su práctica se conserva. |
 | `SentReminder` | `skillId`, `kind`, `date`, `dismissed` | Los ya mostrados. Máximo uno al día. |
-| `IdeaResponse` (etapa 6) | `kind`, `subject`, `response`, `date` | Evita repetir una idea descartada. |
+| `IdeaResponse` | `kind`, `subject`, `response`, `on` | Evita repetir una idea. Se borra sola a los 30 días. |
 | Grupo (posterior) | `id`, `name`, miembros; la tarea suma `groupId` y responsable | Necesita servidor. |
 
 **El progreso no se guarda, se calcula** a partir de las prácticas y las tareas. Así no puede quedar desactualizado.
@@ -160,13 +160,13 @@ No lee el contenido de las tareas ni las notas. Nada sale del navegador.
 
 ### 4.2 Ideas
 
-Se calculan al abrir la pantalla, en este orden de prioridad. «Hoy» muestra como máximo una, solo si no hay recordatorio. «Progreso» muestra hasta tres.
+Se calculan al abrir la pantalla, en este orden de prioridad. «Hoy» muestra como máximo una, solo si ese día no hay ni hubo recordatorio. «Progreso» muestra hasta tres.
 
 | Idea | Condición exacta | Mensaje | Acción |
 |---|---|---|---|
 | **Sobrecarga** | 10 o más días con tareas completadas; la carga de hoy (pendientes hasta hoy + hechas hoy) es de 5 o más y al menos el doble de lo habitual; y hoy aún no alcanza lo habitual. *Habitual* = mediana de tareas en los días en que completó alguna. | «Hoy tienes 9 tareas y sueles completar 4. Elige las importantes y mueve el resto.» | Ver tareas |
 | **Aplazada** | Tarea pendiente movida hacia adelante 3 o más veces. | «Has movido “Llamar al banco” 3 veces. ¿La divides en algo más pequeño o la quitas?» | Abrir tarea |
-| **Ajustar meta** | Habilidad activa con 4 semanas completas, ninguna cumplida y algo de práctica. Propone el promedio redondeado, mínimo 1. | «En inglés practicas unos 2 días por semana. ¿Bajamos la meta de 5 a 2?» | Cambiar meta |
+| **Ajustar meta** | Habilidad activa con 4 semanas completas, ninguna cumplida y algo de práctica. Propone el promedio redondeado, mínimo 1. | «En «Inglés» practicas cerca de 2 días por semana. ¿Bajamos la meta de 5 a 2?» | Cambiar meta |
 | **Mejor momento** | 20 o más tareas completadas en 8 o más días, y la mitad o más en una franja: mañana (5 a 11), tarde (12 a 17) o noche (18 a 4). | «Completas el 62 % de tus tareas en la mañana. Puede ser buen momento para lo importante.» | Entendido |
 
 - **Sin datos suficientes no hay idea.** No se muestra una versión débil.
@@ -255,7 +255,7 @@ Movimiento: solo al completar (tachado de 150 ms) y al abrir el panel (200 ms). 
 4. Habilidades, vínculo con tareas y «Practiqué hoy». **Hecho.**
 5. Progreso semanal y constancia. **Hecho.**
 6. Recordatorios dentro de la app. **Hecho.**
-7. Las cuatro ideas.
+7. Las cuatro ideas. **Hecho.**
 
 ### Después, según lo que muestre el uso
 
@@ -327,7 +327,7 @@ Cada etapa termina en algo que se puede usar y con sus tests en verde. El tamañ
 | 3 | Habilidades y su vínculo con tareas | M | **Hecha.** |
 | 4 | Progreso | M | **Hecha.** |
 | 5 | Recordatorios en «Hoy» | S | **Hecha.** |
-| 6 | Ideas | S | Aparecen, se usan y se descartan según las reglas. |
+| 6 | Ideas | S | **Hecha.** |
 
 **Lista de salida:**
 
@@ -357,10 +357,4 @@ Todos corren en cada cambio. Solo se publica si pasan.
 - **Ideas:** cada umbral, justo antes y justo después; silencio sin datos; descanso de 7 y 30 días.
 - **Accesibilidad:** revisión automática en cada pantalla, en claro y oscuro, y uso completo con teclado.
 
-### Por escribir
-
-| Etapa | Tests |
-|---|---|
-| 6 | Recorrido: descartar una idea y que no vuelva al recargar. |
-
-No se persigue un porcentaje de cobertura. La regla es que todo cambio en `domain/`, `model.ts` o `store.ts` llega con su test.
+No se persigue un porcentaje de cobertura. La regla es que todo cambio en `domain/` o `store.ts` llega con su test.

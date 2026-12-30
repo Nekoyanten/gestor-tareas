@@ -1,10 +1,11 @@
 // Lo que une tareas y habilidades. Cada función devuelve todo junto para que se guarde de una sola vez.
 import { toLocal } from './dates';
+import type { IdeaResponse } from './ideas';
 import type { SentReminder } from './reminders';
 import type { Practice, Skill } from './skills';
 import { editTask, setDone, type Task, type TaskPatch } from './tasks';
 
-export type Workspace = { tasks: Task[]; skills: Skill[]; practices: Practice[]; reminders: SentReminder[] };
+export type Workspace = { tasks: Task[]; skills: Skill[]; practices: Practice[]; reminders: SentReminder[]; ideaResponses: IdeaResponse[] };
 
 /** La práctica de una tarea sigue a la tarea: existe solo si está completada y tiene habilidad. */
 function syncPractice<W extends Workspace>(data: W, taskId: string, timeZone: string): W {

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { IdeaResponse } from '@/domain/ideas';
 import type { SentReminder } from '@/domain/reminders';
 import type { Practice, Skill } from '@/domain/skills';
 import type { Task } from '@/domain/tasks';
@@ -39,32 +40,42 @@ const reminderSchema = z.object({
   dismissed: z.boolean(),
 }) satisfies z.ZodType<SentReminder>;
 
-/** `version` permite convertir los datos guardados cuando el formato cambie. */
+const responseSchema = z.object({
+  kind: z.enum(['sobrecarga', 'aplazada', 'meta', 'momento']),
+  subject: z.string(),
+  response: z.enum(['useful', 'dismissed']),
+  on: z.iso.date(),
+}) satisfies z.ZodType<IdeaResponse>;
+
+const VERSION = 4;
 const dataSchema = z.object({
-  version: z.literal(3),
+  version: z.literal(VERSION),
   tasks: z.array(taskSchema),
   skills: z.array(skillSchema),
   practices: z.array(practiceSchema),
   reminders: z.array(reminderSchema),
+  ideaResponses: z.array(responseSchema),
 });
-/** Versión 2: antes de los recordatorios. */
-const fromV2 = z.object({
-  version: z.literal(2), tasks: z.array(taskSchema), skills: z.array(skillSchema), practices: z.array(practiceSchema.omit({ hour: true })),
-}).transform(({ tasks, skills, practices }): Data =>
-  ({ ...empty, tasks, skills, practices: practices.map((practice) => ({ ...practice, hour: null })) }));
-/** Versión 1: solo tareas, antes de las habilidades. */
-const fromV1 = z.object({ version: z.literal(1), tasks: z.array(taskSchema.omit({ skillId: true })) })
-  .transform(({ tasks }): Data => ({ ...empty, tasks: tasks.map((task) => ({ ...task, skillId: null })) }));
-const anyVersion = z.union([dataSchema, fromV2, fromV1]);
 export type Data = z.infer<typeof dataSchema>;
 export type State = { status: 'ready'; data: Data } | { status: 'damaged' };
 
-export const empty: Data = { version: 3, tasks: [], skills: [], practices: [], reminders: [] };
+export const empty: Data = { version: VERSION, tasks: [], skills: [], practices: [], reminders: [], ideaResponses: [] };
 
-/** Texto a datos, o null si no tiene el formato esperado. */
+// Un paso por versión: cada uno agrega lo que trajo la siguiente. El resultado se valida al final.
+type Raw = Record<string, unknown>;
+const withField = (list: unknown, field: string) => (list as Raw[]).map((item) => ({ ...item, [field]: null }));
+const upgrades: Record<number, (data: Raw) => Raw> = {
+  1: (data) => ({ ...data, tasks: withField(data.tasks, 'skillId'), skills: [], practices: [] }), // habilidades
+  2: (data) => ({ ...data, practices: withField(data.practices, 'hour'), reminders: [] }), // recordatorios
+  3: (data) => ({ ...data, ideaResponses: [] }), // ideas
+};
+
+/** Texto a datos de la versión actual, o null si no tiene el formato esperado. */
 export function parseData(text: string): Data | null {
   try {
-    return anyVersion.parse(JSON.parse(text));
+    let data = JSON.parse(text) as Raw;
+    for (let version = Number(data.version); version in upgrades; version++) data = { ...upgrades[version](data), version: version + 1 };
+    return dataSchema.parse(data);
   } catch {
     return null;
   }

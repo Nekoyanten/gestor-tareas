@@ -13,6 +13,7 @@ const start: Workspace = {
   skills: [skill('inglés'), skill('guitarra')],
   practices: [],
   reminders: [],
+  ideaResponses: [],
 };
 const complete = (data: Workspace, done = true, at = now) => completeTask(data, 't', done, at, zone);
 

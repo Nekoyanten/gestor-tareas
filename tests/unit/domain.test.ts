@@ -80,7 +80,7 @@ describe('ideas', () => {
     ({ today, completions: [], completedToday: 0, openTasks: [], skills: [], responses: [], ...i });
   const history = (days: number, perDay: number, hour = 9) =>
     Array.from({ length: days * perDay }, (_, i) => ({ date: addDays(today, -1 - (i % days)), hour }));
-  const due = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `t${i}`, title: 'x', dueDate: today, postponed: 0 }));
+  const due = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `t${i}`, title: 'x', due: today, postponed: 0 }));
 
   test('sin datos suficientes no opina', () => {
     expect(ideas(input())).toEqual([]);
@@ -92,7 +92,7 @@ describe('ideas', () => {
     expect(ideas(input({ ...base, openTasks: due(5) }))).toEqual([]);
   });
   test('tarea aplazada tres veces', () => {
-    const t = { id: 't', title: 'Llamar', dueDate: null };
+    const t = { id: 't', title: 'Llamar', due: null };
     expect(ideas(input({ openTasks: [{ ...t, postponed: 2 }] }))).toEqual([]);
     expect(ideas(input({ openTasks: [{ ...t, postponed: 3 }] }))[0]).toMatchObject({ kind: 'aplazada', subject: 't', times: 3 });
   });
@@ -106,7 +106,7 @@ describe('ideas', () => {
     expect(ideas(input({ completions: history(10, 2) }))).toEqual([{ kind: 'momento', subject: '', band: 'mañana', share: 1 }]);
   });
   test('descarta por 30 días y descansa 7 si fue útil', () => {
-    const openTasks = [{ id: 't', title: 'x', dueDate: null, postponed: 4 }];
+    const openTasks = [{ id: 't', title: 'x', due: null, postponed: 4 }];
     const r = (response: 'useful' | 'dismissed', ago: number) =>
       ideas(input({ openTasks, responses: [{ kind: 'aplazada', subject: 't', response, on: addDays(today, -ago) }] })).length;
     expect([r('dismissed', 29), r('dismissed', 30), r('useful', 6), r('useful', 7)]).toEqual([0, 1, 0, 1]);

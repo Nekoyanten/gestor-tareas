@@ -65,12 +65,12 @@ test('unos datos dañados no se sobrescriben sin permiso', () => {
 
 test('una copia solo se acepta con el formato correcto', () => {
   const [task] = addTask([], { id, title: 'Leer', due: null, skillId: null }, now);
-  const parse = (change: object, version = 3) => parseData(JSON.stringify({ ...empty, version, tasks: [{ ...task, ...change }] }));
+  const parse = (change: object, version = 4) => parseData(JSON.stringify({ ...empty, version, tasks: [{ ...task, ...change }] }));
   expect(parse({})).not.toBeNull();
   for (const change of [{ title: '  ' }, { title: 'a'.repeat(201) }, { due: '2027-02-30' }, { id: 'x' }, { completedAt: 'ayer' }]) {
     expect(parse(change)).toBeNull();
   }
-  expect(parse({}, 4)).toBeNull();
+  expect(parse({}, 5)).toBeNull();
   expect(parseData('hola')).toBeNull();
   expect(replaceData(parse({})!)).toBe(true);
 });
@@ -80,7 +80,7 @@ test('los datos de la versión 1 se convierten sin perder tareas', () => {
   localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, tasks: [old] }));
   expect(getState()).toEqual({ status: 'ready', data: { ...empty, tasks: [{ ...old, skillId: null }] } });
   updateTasks((tasks) => setDone(tasks, id, true, now));
-  expect(JSON.parse(saved()!)).toMatchObject({ version: 3, tasks: [{ notes: 'cap. 2', completedAt: now.toISOString() }] });
+  expect(JSON.parse(saved()!)).toMatchObject({ version: 4, tasks: [{ notes: 'cap. 2', completedAt: now.toISOString() }] });
 });
 
 test('una habilidad guardada debe tener nombre y una meta de 1 a 7 días', () => {
@@ -95,4 +95,15 @@ test('los datos de la versión 2 conservan habilidades y prácticas', () => {
   const practice = { skillId: id, taskId: null, date: '2027-03-04' };
   const old = JSON.stringify({ version: 2, tasks: [], skills: [skill], practices: [practice] });
   expect(parseData(old)).toEqual({ ...empty, skills: [skill], practices: [{ ...practice, hour: null }] });
+});
+
+test('los datos de la versión 3 conservan los recordatorios', () => {
+  const reminders = [{ skillId: id, kind: 'meta', date: '2027-03-04', dismissed: true }];
+  expect(parseData(JSON.stringify({ version: 3, tasks: [], skills: [], practices: [], reminders }))).toEqual({ ...empty, reminders });
+});
+
+test('una versión anterior incompleta se rechaza en vez de inventar datos', () => {
+  for (const old of [{ version: 1 }, { version: 2, tasks: [], skills: [] }, { version: 3, tasks: [] }, { version: 1, tasks: ['x'] }, {}]) {
+    expect(parseData(JSON.stringify(old))).toBeNull();
+  }
 });
