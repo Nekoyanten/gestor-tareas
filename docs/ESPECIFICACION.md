@@ -49,7 +49,7 @@ La descripción dejaba estos puntos abiertos. Cada uno se resolvió con la opci�
 
 ## 2. Pantallas y navegación
 
-Barra inferior en celular, columna izquierda en escritorio. Hoy hay cuatro destinos: Hoy, Tareas, Habilidades y Datos. Al construir Progreso, Datos pasa a un enlace secundario.
+Barra inferior en celular, columna izquierda en escritorio. Hay cuatro destinos: Hoy, Tareas, Habilidades y Progreso. Datos es secundario: va al pie de la columna en escritorio y al final de cada pantalla en celular.
 
 | Ruta | Pantalla | Propósito |
 |---|---|---|
@@ -57,7 +57,7 @@ Barra inferior en celular, columna izquierda en escritorio. Hoy hay cuatro desti
 | `/tareas` | **Tareas** | Todas mis tareas pendientes: Vencidas, Hoy, Próximas, Sin fecha. «Hechas» muestra los últimos 14 días. |
 | `/habilidades` | **Habilidades** | Lista con el avance semanal. Crear una nueva. |
 | `/habilidades?id=…` | Habilidad | «Practiqué hoy», semanas recientes, tareas vinculadas y ajustes: renombrar, cambiar la meta, pausar, marcar como lograda o eliminar. |
-| `/progreso` | **Progreso** | Semana de tareas, constancia por habilidad e ideas. |
+| `/progreso` | **Progreso** | Semana de tareas y constancia por habilidad. Las ideas se suman en la etapa 6. |
 | `/datos` | **Datos** | Descargar una copia, restaurarla o borrar todo. |
 
 Una tarea se edita en un **panel** sobre la lista: lateral en escritorio, inferior en celular. No tiene página propia en la versión 1.
@@ -142,7 +142,7 @@ La semana va de lunes a domingo, en la zona horaria de la persona.
 |---|---|
 | Avance semanal | Días **distintos** practicados ÷ meta, con tope de 100 %. Tres prácticas en un día cuentan como un día. |
 | Constancia | Semanas cumplidas de las últimas 8 terminadas. No cuenta la actual ni la semana en que se creó la habilidad. |
-| Tareas de la semana | Las que completé, por día, y la diferencia con el mismo tramo de la semana anterior. |
+| Tareas de la semana | Las que completé, por día, y la diferencia con el mismo tramo de la semana anterior. Si en ese tramo no hubo ninguna, no se compara. Una tarea eliminada deja de contar. |
 
 Limitación aceptada: si cambia la meta, las semanas pasadas se comparan con la meta nueva. Las semanas en pausa cuentan como no cumplidas.
 
@@ -253,7 +253,7 @@ Movimiento: solo al completar (tachado de 150 ms) y al abrir el panel (200 ms). 
 2. «Hoy» y «Tareas», con todos sus estados. **Hecho.**
 3. Copia de seguridad. **Hecho.**
 4. Habilidades, vínculo con tareas y «Practiqué hoy». **Hecho.**
-5. Progreso semanal y constancia.
+5. Progreso semanal y constancia. **Hecho.**
 6. Recordatorios dentro de la app.
 7. Las cuatro ideas.
 

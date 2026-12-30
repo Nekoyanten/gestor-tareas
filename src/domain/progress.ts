@@ -25,3 +25,14 @@ export function consistency(days: LocalDate[], target: number, createdOn: LocalD
   const weeks = pastWeeks(days, createdOn, today);
   return { met: weeks.filter((n) => n >= target).length, total: weeks.length };
 }
+
+/**
+ * Tareas completadas esta semana, por día, y las de la anterior hasta el mismo día.
+ * Así un martes se compara con el martes pasado y no con una semana completa.
+ */
+export function tasksWeek(completedOn: LocalDate[], today: LocalDate) {
+  const monday = weekStart(today);
+  const perDay = Array.from({ length: 7 }, (_, i) => completedOn.filter((d) => d === addDays(monday, i)).length);
+  const before = completedOn.filter((d) => d >= addDays(monday, -7) && d <= addDays(today, -7)).length;
+  return { perDay, total: perDay.reduce((a, b) => a + b, 0), before };
+}

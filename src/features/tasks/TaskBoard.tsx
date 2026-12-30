@@ -1,11 +1,11 @@
 'use client';
 
 import { useState } from 'react';
+import { EmptyState } from '@/components/ui/EmptyState';
 import type { LocalDate } from '@/domain/dates';
 import type { Skill } from '@/domain/skills';
 import { toSections, type Task, type View } from '@/domain/tasks';
 import { browserZone } from '@/infra/hooks';
-import { EmptyState } from './EmptyState';
 import { QuickAdd } from './QuickAdd';
 import { TaskPanel } from './TaskPanel';
 import { TaskRow } from './TaskRow';

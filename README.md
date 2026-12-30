@@ -10,7 +10,9 @@ Aplicación web para anotar tareas, completarlas y practicar habilidades con con
 |---|---|
 | ![Panel de edición](docs/capturas/panel.png) | <img src="docs/capturas/celular.png" alt="Lista de tareas en un celular" width="260"> |
 
-![Pantalla Habilidades](docs/capturas/habilidades.png)
+| Habilidades | Progreso |
+|---|---|
+| ![Habilidades con su semana](docs/capturas/habilidades.png) | ![Resumen de la semana](docs/capturas/progreso.png) |
 
 ## Qué hace hoy
 
@@ -19,10 +21,11 @@ Aplicación web para anotar tareas, completarlas y practicar habilidades con con
 - Completar con un toque y deshacer.
 - Crear habilidades con una meta de días por semana, vincularles tareas o anotar «Practiqué hoy».
 - Ver la semana de cada habilidad y cuántas de las últimas ocho cumplieron la meta.
+- Ver en «Progreso» las tareas hechas día por día, comparadas con la semana pasada a la misma altura.
 - Descargar una copia de los datos y restaurarla en otro equipo.
 - Usarla solo con teclado: `N` lleva a la nueva tarea.
 
-**En construcción:** resumen de progreso, recordatorios e ideas. Sus reglas de cálculo ya existen en `src/domain` y están probadas; falta la interfaz. El plan está en la [especificación](docs/ESPECIFICACION.md).
+**En construcción:** recordatorios e ideas. Sus reglas de cálculo ya existen en `src/domain` y están probadas; falta la interfaz. El plan está en la [especificación](docs/ESPECIFICACION.md).
 
 ## Dónde quedan los datos
 
@@ -69,9 +72,10 @@ src/app/              rutas: solo arman la pantalla con lo de features
 src/features/         pantallas por función
   tasks/              lista, panel, campo rápido y useTaskActions (los casos de uso)
   habilidades/        lista, detalle y useSkillActions
+  progreso/           resumen de la semana
   shared/             lo que usan varias: carga, guardado con aviso, formato de textos
   datos/              copia de seguridad
-src/components/ui/    piezas visuales compartidas: botón, ícono, opciones, semana
+src/components/ui/    piezas visuales compartidas: botón, ícono, opciones, semana, columnas
 src/infra/            guardado en el navegador, copia y reloj
 src/domain/           entidades y reglas puras: tareas, habilidades, fechas, progreso, recordatorios, ideas
 tests/                unitarios (dominio y guardado) y recorridos en navegador

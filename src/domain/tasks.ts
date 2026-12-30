@@ -60,6 +60,10 @@ export function toSections(tasks: Task[], view: View, today: LocalDate, timeZone
   return sections[view].filter((s) => s.tasks.length);
 }
 
+/** Fecha local en que se completó cada tarea hecha. */
+export const completedDates = (tasks: Task[], timeZone: string): LocalDate[] =>
+  tasks.flatMap((t) => (t.completedAt ? [toLocal(new Date(t.completedAt), timeZone).date] : []));
+
 export const tomorrow = (today: LocalDate) => addDays(today, 1);
 
 /** Avance del día: de lo que la vista «Hoy» muestra (vencidas, de hoy y hechas hoy), cuánto está hecho. */

@@ -12,7 +12,7 @@ app  →  features  →  components/ui
 |---|---|---|---|
 | `domain/` | La entidad `Task` y sus reglas: crear, editar, completar, repartir en secciones, avance del día. `Skill` y `Practice`, y en `workspace.ts` lo que las une con las tareas. También fechas, progreso, recordatorios e ideas. | Nada más que sí misma | React, Next, el navegador, el guardado |
 | `infra/` | Guardado en `localStorage` con validación Zod, copia de seguridad, reloj del navegador | `domain` | Pantallas y componentes |
-| `components/ui/` | Botón, ícono, opciones, puntos de la semana, esqueleto de carga: solo dibujan | — | Datos, guardado, pantallas |
+| `components/ui/` | Botón, ícono, opciones, puntos de la semana, columnas, lista vacía, esqueleto de carga: solo dibujan | — | Datos, guardado, pantallas |
 | `features/` | Pantallas por función. `useTaskActions` y `useSkillActions` unen reglas, guardado y avisos: son los únicos lugares que deciden qué pasa al tocar algo | `domain`, `infra`, `components` | Rutas |
 | `app/` | Rutas de Next.js | Todo lo anterior | — |
 
