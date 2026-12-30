@@ -1,12 +1,14 @@
 'use client';
 
 import { toast } from 'sonner';
+import { toLocal, type LocalDate } from '@/domain/dates';
 import { weekProgress } from '@/domain/progress';
-import { addSkill, editSkill, practiceDays, setPracticed, type NewSkill, type Skill, type SkillPatch } from '@/domain/skills';
+import { dismissReminder } from '@/domain/reminders';
+import { addPractice, addSkill, editSkill, practiceDays, removePractice, type NewSkill, type Skill, type SkillPatch } from '@/domain/skills';
 import { removeSkill } from '@/domain/workspace';
-import type { LocalDate } from '@/domain/dates';
 import { formatWeek } from '@/features/shared/format';
 import { save } from '@/features/shared/save';
+import { browserZone } from '@/infra/hooks';
 
 /** Casos de uso de las habilidades. Cada uno devuelve falso si no se pudo guardar. */
 export function useSkillActions(today: LocalDate) {
@@ -17,7 +19,9 @@ export function useSkillActions(today: LocalDate) {
   const practice = (skill: Skill, practiced: boolean): boolean => {
     let days: LocalDate[] = [];
     const ok = save((data) => {
-      const practices = setPracticed(data.practices, skill.id, today, practiced);
+      const practices = practiced
+        ? addPractice(data.practices, skill.id, today, toLocal(new Date(), browserZone()).hour)
+        : removePractice(data.practices, skill.id, today);
       days = practiceDays(practices, skill.id);
       return { ...data, practices };
     });
@@ -35,5 +39,5 @@ export function useSkillActions(today: LocalDate) {
     return ok;
   };
 
-  return { add, edit, practice, remove };
+  return { add, edit, practice, remove, dismissReminder: (date: LocalDate) => save((data) => dismissReminder(data, date)) };
 }

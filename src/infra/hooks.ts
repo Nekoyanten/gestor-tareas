@@ -17,3 +17,7 @@ const everyMinute = (notify: () => void) => {
 };
 /** Fecha local. Cambia sola si la aplicación sigue abierta después de medianoche. */
 export const useToday = () => useSyncExternalStore(everyMinute, () => toLocal(new Date(), browserZone()).date, () => null);
+
+/** Hora local, de 0 a 23, o null mientras la pestaña no está a la vista. */
+export const useHour = () =>
+  useSyncExternalStore(everyMinute, () => (document.hidden ? null : toLocal(new Date(), browserZone()).hour), () => null);

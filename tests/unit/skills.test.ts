@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { addSkill, editSkill, hasManualPractice, practiceDays, setPracticed, weekMarks, type Skill } from '@/domain/skills';
+import { addPractice, addSkill, editSkill, hasManualPractice, practiceDays, removePractice, weekMarks, type Skill } from '@/domain/skills';
 import { addTask } from '@/domain/tasks';
 import { completeTask, removeSkill, updateTask, type Workspace } from '@/domain/workspace';
 import { formatWeek } from '@/features/shared/format';
@@ -12,12 +12,13 @@ const start: Workspace = {
   tasks: addTask([], { id: 't', title: 'Leer', due: null, skillId: 'inglés' }, now),
   skills: [skill('inglés'), skill('guitarra')],
   practices: [],
+  reminders: [],
 };
 const complete = (data: Workspace, done = true, at = now) => completeTask(data, 't', done, at, zone);
 
 describe('una tarea con habilidad', () => {
   test('al completarse registra la práctica en el día local', () => {
-    expect(complete(start).practices).toEqual([{ skillId: 'inglés', taskId: 't', date: today }]);
+    expect(complete(start).practices).toEqual([{ skillId: 'inglés', taskId: 't', date: today, hour: 22 }]);
   });
   test('completarla otra vez no cambia nada, y reabrirla quita la práctica', () => {
     const done = complete(start);
@@ -29,7 +30,7 @@ describe('una tarea con habilidad', () => {
   });
   test('si ya estaba hecha, cambiar la habilidad mueve la práctica sin cambiar el día', () => {
     const moved = updateTask(complete(start), 't', { skillId: 'guitarra' }, zone);
-    expect(moved.practices).toEqual([{ skillId: 'guitarra', taskId: 't', date: today }]);
+    expect(moved.practices).toEqual([{ skillId: 'guitarra', taskId: 't', date: today, hour: 22 }]);
     expect(updateTask(moved, 't', { skillId: null }, zone).practices).toEqual([]);
   });
   test('editar otros datos no toca las prácticas', () => {
@@ -40,30 +41,31 @@ describe('una tarea con habilidad', () => {
 
 describe('práctica a mano', () => {
   test('se anota una sola vez por día y se puede quitar', () => {
-    const once = setPracticed([], 'inglés', today, true);
-    expect(setPracticed(once, 'inglés', today, true)).toEqual(once);
+    const once = addPractice([], 'inglés', today, 9);
+    expect(addPractice(once, 'inglés', today, 20)).toBe(once);
     expect(hasManualPractice(once, 'inglés', today)).toBe(true);
     expect(hasManualPractice(once, 'guitarra', today)).toBe(false);
-    expect(setPracticed(once, 'inglés', today, false)).toEqual([]);
+    expect(removePractice(once, 'inglés', today)).toEqual([]);
   });
   test('quitarla no borra lo que registró una tarea', () => {
     const { practices } = complete(start);
-    expect(setPracticed(setPracticed(practices, 'inglés', today, true), 'inglés', today, false)).toEqual(practices);
+    expect(removePractice(addPractice(practices, 'inglés', today, 9), 'inglés', today)).toEqual(practices);
   });
 });
 
 test('crear, editar y eliminar una habilidad', () => {
   expect(addSkill([], { id: 'a', name: 'Inglés', target: 2 }, now)).toEqual([{ id: 'a', name: 'Inglés', target: 2, status: 'active', createdAt: now.toISOString() }]);
   expect(editSkill(start.skills, 'inglés', { status: 'paused' }).map((s) => s.status)).toEqual(['paused', 'active']);
-  const left = removeSkill({ ...complete(start), practices: [...complete(start).practices, { skillId: 'guitarra', taskId: null, date: today }] }, 'inglés');
+  const left = removeSkill({ ...complete(start), reminders: [{ skillId: 'inglés', kind: 'meta', date: today, dismissed: false }], practices: [...complete(start).practices, { skillId: 'guitarra', taskId: null, date: today, hour: 22 }] }, 'inglés');
   expect(left.skills.map((s) => s.id)).toEqual(['guitarra']);
   expect(left.practices.map((p) => p.skillId)).toEqual(['guitarra']);
+  expect(left.reminders).toEqual([]);
   expect(left.tasks).toMatchObject([{ id: 't', skillId: null, completedAt: now.toISOString() }]);
 });
 
 test('la semana se marca de lunes a domingo, sin contar la anterior', () => {
-  const days = practiceDays([{ skillId: 'a', taskId: null, date: '2027-02-28' }, { skillId: 'a', taskId: null, date: '2027-03-01' },
-    { skillId: 'b', taskId: null, date: '2027-03-02' }, { skillId: 'a', taskId: null, date: '2027-03-07' }], 'a');
+  const days = practiceDays([{ skillId: 'a', taskId: null, date: '2027-02-28', hour: null }, { skillId: 'a', taskId: null, date: '2027-03-01', hour: null },
+    { skillId: 'b', taskId: null, date: '2027-03-02', hour: null }, { skillId: 'a', taskId: null, date: '2027-03-07', hour: null }], 'a');
   expect(weekMarks(days, today)).toEqual([true, false, false, false, false, false, true]);
 });
 

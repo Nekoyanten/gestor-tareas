@@ -22,10 +22,23 @@ Aplicación web para anotar tareas, completarlas y practicar habilidades con con
 - Crear habilidades con una meta de días por semana, vincularles tareas o anotar «Practiqué hoy».
 - Ver la semana de cada habilidad y cuántas de las últimas ocho cumplieron la meta.
 - Ver en «Progreso» las tareas hechas día por día, comparadas con la semana pasada a la misma altura.
+- Recibir en «Hoy» un aviso, como máximo uno al día, cuando a una habilidad le quedan los días justos para cumplir la meta.
 - Descargar una copia de los datos y restaurarla en otro equipo.
 - Usarla solo con teclado: `N` lleva a la nueva tarea.
 
-**En construcción:** recordatorios e ideas. Sus reglas de cálculo ya existen en `src/domain` y están probadas; falta la interfaz. El plan está en la [especificación](docs/ESPECIFICACION.md).
+**En construcción:** ideas a partir del uso. Sus reglas de cálculo ya existen en `src/domain` y están probadas; falta la interfaz. El plan está en la [especificación](docs/ESPECIFICACION.md).
+
+## Recordatorios que no cansan
+
+![Recordatorio en la pantalla Hoy](docs/capturas/recordatorio.png)
+
+Son reglas sencillas sobre los datos de la persona, sin modelos de IA:
+
+- **Avisa lo más tarde que todavía sirve:** cuando los días que faltan para la meta igualan a los que quedan de la semana.
+- **A la hora en que la persona suele practicar,** una hora antes. Sin historial suficiente, desde las 6 p. m.
+- **Insiste menos si se ignora:** tras tres avisos sin respuesta espera 14 días, y tras cinco se calla hasta la próxima práctica.
+
+El aviso sale dentro de la app: si no se abre, no llega.
 
 ## Dónde quedan los datos
 

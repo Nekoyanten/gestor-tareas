@@ -106,11 +106,11 @@ Un solo objeto en `localStorage`, con la clave `gestor-tareas`, validado con Zod
 
 ```ts
 type Data = {
-  version: 2;          // sube cuando cambia el formato; al leer se convierte lo anterior
+  version: 3;          // sube cuando cambia el formato; al leer se convierte lo anterior
   tasks: Task[];
   skills: Skill[];
   practices: Practice[];
-  // etapa 5: reminders
+  reminders: SentReminder[];
   // etapa 6: ideaResponses
 };
 ```
@@ -119,8 +119,8 @@ type Data = {
 |---|---|---|
 | `Task` | `id`, `title`, `notes`, `due`, `createdAt`, `completedAt`, `postponed`, `skillId` | Sin `completedAt` = pendiente. `postponed` sube solo cuando una fecha existente se mueve hacia adelante. |
 | `Skill` | `id`, `name`, `target` (1 a 7), `status`, `createdAt` | `active`, `paused` o `achieved`. Al eliminarla se borra su historial y sus tareas quedan sin habilidad. |
-| `Practice` | `skillId`, `taskId`, `date` | Sin tarea = registrada a mano. Si se elimina una tarea completada, su práctica se conserva. |
-| `Reminder` (etapa 5) | `skillId`, `kind`, `date`, `dismissedAt` | Máximo uno al día. |
+| `Practice` | `skillId`, `taskId`, `date`, `hour` | `hour` es la hora local en que se registró, para calcular la de los recordatorios. Sin tarea = registrada a mano. Si se elimina una tarea completada, su práctica se conserva. |
+| `SentReminder` | `skillId`, `kind`, `date`, `dismissed` | Los ya mostrados. Máximo uno al día. |
 | `IdeaResponse` (etapa 6) | `kind`, `subject`, `response`, `date` | Evita repetir una idea descartada. |
 | Grupo (posterior) | `id`, `name`, miembros; la tarea suma `groupId` y responsable | Necesita servidor. |
 
@@ -191,7 +191,7 @@ Entre todas las habilidades se elige **una**: la de mayor `faltan ÷ quedan`. Si
 
 *Ejemplo:* con meta de 3 y ninguna práctica, el primer aviso llega el viernes. Con 2 días hechos, el domingo.
 
-**Cuándo aparece:** se decide al abrir la app o al volver a ella, a partir de la hora calculada: una hora antes de la mediana de las horas en que registró prácticas en 28 días, entre las 8:00 y las 20:00. Con menos de 5 registros, desde las 18:00. Se muestra como una línea en «Hoy», con «Practiqué hoy» y «Hoy no».
+**Cuándo aparece:** se decide al abrir la app o al volver a ella, a partir de la hora calculada: una hora antes de la mediana de las horas en que registró prácticas en 28 días, entre las 8:00 y las 20:00. Con menos de 5 registros, desde las 18:00. Se muestra como una línea en «Hoy», con «Practiqué hoy» y «Hoy no». Si la meta ya no se alcanza, el texto cambia a «llevas 1 de 3 días esta semana. Practicar hoy también suma». Si se resuelve o se descarta, ese día no aparece otro.
 
 Límite aceptado: si la persona no abre la app, no se entera. Los avisos fuera de la app necesitan un servidor y quedan para después.
 
@@ -254,7 +254,7 @@ Movimiento: solo al completar (tachado de 150 ms) y al abrir el panel (200 ms). 
 3. Copia de seguridad. **Hecho.**
 4. Habilidades, vínculo con tareas y «Practiqué hoy». **Hecho.**
 5. Progreso semanal y constancia. **Hecho.**
-6. Recordatorios dentro de la app.
+6. Recordatorios dentro de la app. **Hecho.**
 7. Las cuatro ideas.
 
 ### Después, según lo que muestre el uso
@@ -324,9 +324,9 @@ Cada etapa termina en algo que se puede usar y con sus tests en verde. El tamañ
 |---|---|---|---|
 | 1 | Base, colores, revisión y publicación automáticas | S | **Hecha.** |
 | 2 | Tareas y copia de seguridad | L | **Hecha.** |
-| 3 | Habilidades y su vínculo con tareas | M | Completar una tarea vinculada mueve el avance. |
-| 4 | Progreso | M | Las cifras coinciden con un conteo manual. |
-| 5 | Recordatorios en «Hoy» | S | Aparece uno al día como máximo, desde la hora correcta. |
+| 3 | Habilidades y su vínculo con tareas | M | **Hecha.** |
+| 4 | Progreso | M | **Hecha.** |
+| 5 | Recordatorios en «Hoy» | S | **Hecha.** |
 | 6 | Ideas | S | Aparecen, se usan y se descartan según las reglas. |
 
 **Lista de salida:**
@@ -361,9 +361,6 @@ Todos corren en cada cambio. Solo se publica si pasan.
 
 | Etapa | Tests |
 |---|---|
-| 3 | Completar guarda la práctica una vez y reabrir la quita; conversión de datos de la versión 1. Recorrido: vincular, completar y ver subir el avance. |
-| 4 | Recorrido: las cifras de la pantalla coinciden con datos conocidos. |
-| 5 | Recorrido con reloj simulado: aparece a la hora, «Hoy no» lo oculta y no vuelve ese día. |
 | 6 | Recorrido: descartar una idea y que no vuelva al recargar. |
 
 No se persigue un porcentaje de cobertura. La regla es que todo cambio en `domain/`, `model.ts` o `store.ts` llega con su test.

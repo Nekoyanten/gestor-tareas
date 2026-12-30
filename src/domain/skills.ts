@@ -10,8 +10,11 @@ export type Skill = {
   status: SkillStatus;
   createdAt: string;
 };
-/** `taskId` es la tarea que la registró al completarse, o null si se anotó a mano. */
-export type Practice = { skillId: string; taskId: string | null; date: LocalDate };
+/**
+ * `taskId` es la tarea que la registró al completarse, o null si se anotó a mano.
+ * `hour` es la hora local en que se registró; null en las anteriores a los recordatorios.
+ */
+export type Practice = { skillId: string; taskId: string | null; date: LocalDate; hour: number | null };
 export type NewSkill = Pick<Skill, 'id' | 'name' | 'target'>;
 export type SkillPatch = Partial<Pick<Skill, 'name' | 'target' | 'status'>>;
 
@@ -23,11 +26,13 @@ export const editSkill = (skills: Skill[], id: string, patch: SkillPatch): Skill
 
 const isManual = (p: Practice, skillId: string, date: LocalDate) => p.skillId === skillId && p.taskId === null && p.date === date;
 
-/** Anota o quita la práctica hecha a mano de un día. Lo que registró una tarea no se toca. */
-export function setPracticed(practices: Practice[], skillId: string, date: LocalDate, practiced: boolean): Practice[] {
-  const others = practices.filter((p) => !isManual(p, skillId, date));
-  return practiced ? [...others, { skillId, taskId: null, date }] : others;
-}
+/** Anota a mano la práctica de un día. Repetirla no la duplica. */
+export const addPractice = (practices: Practice[], skillId: string, date: LocalDate, hour: number): Practice[] =>
+  practices.some((p) => isManual(p, skillId, date)) ? practices : [...practices, { skillId, taskId: null, date, hour }];
+
+/** Quita lo anotado a mano. Lo que registró una tarea no se toca. */
+export const removePractice = (practices: Practice[], skillId: string, date: LocalDate): Practice[] =>
+  practices.filter((p) => !isManual(p, skillId, date));
 
 export const hasManualPractice = (practices: Practice[], skillId: string, date: LocalDate) =>
   practices.some((p) => isManual(p, skillId, date));

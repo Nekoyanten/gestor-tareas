@@ -35,3 +35,10 @@ export function formatChange(total: number, before: number): string | null {
   if (change === 0) return 'Igual que la semana pasada a esta altura';
   return `${Math.abs(change)} ${change > 0 ? 'más' : 'menos'} que la semana pasada a esta altura`;
 }
+
+/** El motivo del aviso, sin culpa. Si la meta ya no se alcanza, no lo oculta ni la pide. */
+export function formatReminder({ kind, done, needed, remaining }: { kind: 'meta' | 'retomar'; done: number; needed: number; remaining: number }): string {
+  if (kind === 'retomar') return 'hace un tiempo que no la practicas. Puedes retomarla hoy, bajar la meta o pausarla.';
+  if (needed > remaining) return `llevas ${done} de ${formatDays(done + needed)} esta semana. Practicar hoy también suma.`;
+  return `te ${needed === 1 ? 'falta' : 'faltan'} ${formatDays(needed)} para tu meta y la semana termina ${remaining === 1 ? 'hoy' : 'el domingo'}.`;
+}

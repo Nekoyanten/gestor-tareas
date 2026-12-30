@@ -1,5 +1,6 @@
-import { addDays, daysBetween, isoWeekday, weekStart, type LocalDate } from './dates';
+import { addDays, daysBetween, isoWeekday, toLocal, weekStart, type LocalDate } from './dates';
 import { weekProgress } from './progress';
+import { practiceDays, type Practice, type Skill } from './skills';
 
 export type SkillState = {
   id: string;
@@ -11,11 +12,13 @@ export type SkillState = {
   /** Días en que ya se envió un recordatorio de esta habilidad. */
   reminders: LocalDate[];
 };
+/** Un recordatorio ya mostrado. `dismissed`: la persona eligió «Hoy no». */
+export type SentReminder = { skillId: string; kind: Reminder['kind']; date: LocalDate; dismissed: boolean };
 export type Reminder = { skillId: string; kind: 'meta' | 'retomar'; needed: number; remaining: number };
 
 export const RULES = {
   graceDays: 2, maxPerWeek: 2, ignoredToBackOff: 3, backOffDays: 14, ignoredToStop: 5,
-  minPracticesForHour: 5, defaultHour: 18, earliestHour: 8, latestHour: 20,
+  hourDays: 28, minPracticesForHour: 5, defaultHour: 18, earliestHour: 8, latestHour: 20,
 };
 
 export function reminderFor(s: SkillState, today: LocalDate): Reminder | null {
@@ -49,10 +52,54 @@ export function pickReminder(skills: SkillState[], today: LocalDate): Reminder |
     .sort((a, b) => b.needed / b.remaining - a.needed / a.remaining || last(a.skillId).localeCompare(last(b.skillId)))[0] ?? null;
 }
 
-/** Hora local de envío: la elegida, o una hora antes de lo habitual. `hours`: registros de los últimos 28 días. */
-export function reminderHour(chosen: number | null, hours: number[]): number {
-  if (chosen !== null) return chosen;
+/** Hora local desde la que se avisa: una antes de lo habitual. `hours`: horas en que se registraron las prácticas recientes. */
+export function reminderHour(hours: number[]): number {
   if (hours.length < RULES.minPracticesForHour) return RULES.defaultHour;
   const usual = [...hours].sort((a, b) => a - b)[Math.floor(hours.length / 2)];
   return Math.min(RULES.latestHour, Math.max(RULES.earliestHour, usual - 1));
 }
+
+type SkillData = { skills: Skill[]; practices: Practice[]; reminders: SentReminder[] };
+
+export const toSkillState = (skill: Skill, { practices, reminders }: SkillData, timeZone: string): SkillState => ({
+  id: skill.id, name: skill.name, target: skill.target, status: skill.status,
+  createdOn: toLocal(new Date(skill.createdAt), timeZone).date,
+  days: practiceDays(practices, skill.id),
+  reminders: reminders.filter((r) => r.skillId === skill.id).map((r) => r.date),
+});
+
+export type VisibleReminder = Omit<Reminder, 'skillId'> & { skill: Skill; done: number; sent: boolean };
+
+/**
+ * El recordatorio que corresponde mostrar ahora, o null.
+ * Si hoy ya se mostró uno, es ese o ninguno: nunca dos en un día. `hour` null: la app no está a la vista.
+ */
+export function reminderNow(data: SkillData, today: LocalDate, hour: number | null, timeZone: string): VisibleReminder | null {
+  const show = (skillId: string, kind: Reminder['kind'], sent: boolean): VisibleReminder | null => {
+    const skill = data.skills.find((s) => s.id === skillId);
+    if (skill?.status !== 'active') return null;
+    const days = practiceDays(data.practices, skillId);
+    const { done, met } = weekProgress(days, skill.target, today);
+    if (met || days.includes(today)) return null;
+    return { skill, kind, done, needed: skill.target - done, remaining: 8 - isoWeekday(today), sent };
+  };
+
+  const shown = data.reminders.find((r) => r.date === today);
+  if (shown) return shown.dismissed ? null : show(shown.skillId, shown.kind, true);
+
+  const since = addDays(today, -RULES.hourDays);
+  const hours = data.practices.flatMap((p) => (p.hour !== null && p.date >= since ? [p.hour] : []));
+  if (hour === null || hour < reminderHour(hours)) return null;
+  const next = pickReminder(data.skills.map((s) => toSkillState(s, data, timeZone)), today);
+  return next && show(next.skillId, next.kind, false);
+}
+
+/** Anota como mostrado el que corresponde ahora. Si ya hay uno hoy, no cambia nada. */
+export function sendReminder<D extends SkillData>(data: D, today: LocalDate, hour: number | null, timeZone: string): D {
+  const next = reminderNow(data, today, hour, timeZone);
+  if (!next || next.sent) return data;
+  return { ...data, reminders: [...data.reminders, { skillId: next.skill.id, kind: next.kind, date: today, dismissed: false }] };
+}
+
+export const dismissReminder = <D extends SkillData>(data: D, today: LocalDate): D =>
+  ({ ...data, reminders: data.reminders.map((r) => (r.date === today ? { ...r, dismissed: true } : r)) });

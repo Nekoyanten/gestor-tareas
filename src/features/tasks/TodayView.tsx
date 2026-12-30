@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { dayProgress } from '@/domain/tasks';
 import { browserZone, useStore, useToday } from '@/infra/hooks';
 import { Loaded } from '@/features/shared/Loaded';
@@ -7,7 +8,8 @@ import { DayProgress } from './DayProgress';
 import { formatLongDate } from '@/features/shared/format';
 import { TaskBoard } from './TaskBoard';
 
-export function TodayView() {
+/** `notice` va entre el título y las tareas. */
+export function TodayView({ notice }: { notice?: ReactNode }) {
   const state = useStore();
   const today = useToday();
   const progress = state?.status === 'ready' && today ? dayProgress(state.data.tasks, today, browserZone()) : null;
@@ -20,6 +22,7 @@ export function TodayView() {
         </div>
         {progress && progress.total > 0 && <DayProgress {...progress} />}
       </header>
+      {notice}
       <Loaded>{(data, day) => <TaskBoard tasks={data.tasks} skills={data.skills} view="hoy" today={day} />}</Loaded>
     </>
   );

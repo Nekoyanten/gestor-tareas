@@ -68,10 +68,9 @@ describe('recordatorios', () => {
     expect(pickReminder([], '2027-03-05')).toBeNull();
   });
   test('la hora sigue el hábito, dentro de un horario razonable', () => {
-    expect(reminderHour(7, [20, 20, 20, 20, 20])).toBe(7);
-    expect(reminderHour(null, [20, 20])).toBe(18);
-    expect(reminderHour(null, [19, 20, 20, 20, 21])).toBe(19);
-    expect(reminderHour(null, [5, 6, 6, 6, 7])).toBe(8);
+    expect(reminderHour([20, 20])).toBe(18);
+    expect(reminderHour([19, 20, 20, 20, 21])).toBe(19);
+    expect(reminderHour([5, 6, 6, 6, 7])).toBe(8);
   });
 });
 
