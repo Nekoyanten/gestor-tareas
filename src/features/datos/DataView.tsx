@@ -1,6 +1,6 @@
 'use client';
 
-import { Loaded } from '@/components/Loaded';
+import { Loaded } from '@/features/shared/Loaded';
 import { DataSettings } from './DataSettings';
 
 export function DataView() {

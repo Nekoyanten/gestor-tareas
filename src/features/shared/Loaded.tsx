@@ -2,11 +2,11 @@
 
 import type { ReactNode } from 'react';
 import type { LocalDate } from '@/domain/dates';
-import { downloadBackup } from '@/lib/backup';
-import { useStore, useToday } from '@/lib/hooks';
-import { clearData, type Data } from '@/lib/store';
-import { Button } from './Button';
-import { TaskSkeleton } from './TaskSkeleton';
+import { downloadBackup } from '@/infra/backup';
+import { useStore, useToday } from '@/infra/hooks';
+import { clearData, type Data } from '@/infra/store';
+import { Button } from '@/components/ui/Button';
+import { TaskSkeleton } from '@/components/ui/TaskSkeleton';
 
 /** Muestra el contenido cuando los datos están listos, y qué hacer si no se pueden leer. */
 export function Loaded({ children }: { children: (data: Data, today: LocalDate) => ReactNode }) {

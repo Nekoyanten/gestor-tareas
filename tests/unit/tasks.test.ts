@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { addTask, editTask, formatDue, removeTask, setDone, toSections, type Task, type View } from '@/features/tasks/model';
+import { addTask, dayProgress, editTask, removeTask, setDone, toSections, type Task, type View } from '@/domain/tasks';
+import { formatDue } from '@/features/tasks/format';
 
 const today = '2027-03-05'; // viernes
 const zone = 'America/Bogota';
@@ -64,4 +65,11 @@ test.each([
 test('las fechas lejanas muestran el día, y el año solo si están a más de seis meses', () => {
   expect(formatDue('2027-04-20', today)).toMatch(/^20 abr\.?$/);
   expect(formatDue('2028-01-02', today)).toMatch(/^2 ene\.? 2028$/);
+});
+
+test('el avance del día cuenta lo vencido, lo de hoy y lo hecho hoy', () => {
+  const tasks = [task('vencida', '2027-03-01'), task('hoy', today), task('hecha hoy', today, '2027-03-05T14:00:00.000Z'),
+    task('mañana', '2027-03-06'), task('hecha ayer', '2027-03-04', '2027-03-04T14:00:00.000Z')];
+  expect(dayProgress(tasks, today, zone)).toEqual({ done: 1, total: 3 });
+  expect(dayProgress([], today, zone)).toEqual({ done: 0, total: 0 });
 });

@@ -1,18 +1,26 @@
 'use client';
 
-import { Loaded } from '@/components/Loaded';
-import { formatLongDate } from './model';
+import { dayProgress } from '@/domain/tasks';
+import { browserZone, useStore, useToday } from '@/infra/hooks';
+import { Loaded } from '@/features/shared/Loaded';
+import { DayProgress } from './DayProgress';
+import { formatLongDate } from './format';
 import { TaskBoard } from './TaskBoard';
 
 export function TodayView() {
+  const state = useStore();
+  const today = useToday();
+  const progress = state?.status === 'ready' && today ? dayProgress(state.data.tasks, today, browserZone()) : null;
   return (
-    <Loaded>
-      {(data, today) => (
-        <>
-          <p className="text-soft">{formatLongDate(today)}</p>
-          <TaskBoard tasks={data.tasks} view="hoy" today={today} />
-        </>
-      )}
-    </Loaded>
+    <>
+      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+        <div>
+          <h1 className="text-[2rem] leading-tight font-bold tracking-tight">Hoy</h1>
+          <p className="mt-0.5 text-soft first-letter:uppercase">{today ? formatLongDate(today) : '\u00a0'}</p>
+        </div>
+        {progress && progress.total > 0 && <DayProgress {...progress} />}
+      </header>
+      <Loaded>{(data, day) => <TaskBoard tasks={data.tasks} view="hoy" today={day} />}</Loaded>
+    </>
   );
 }

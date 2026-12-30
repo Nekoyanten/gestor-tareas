@@ -56,10 +56,21 @@ Cada cambio en `main` pasa por todo lo anterior y, si está en verde, se publica
 
 ## Organización
 
+Capas que solo miran hacia adentro. ESLint rechaza una importación en la dirección equivocada: el dominio no puede importar React, ni el guardado una pantalla.
+
 ```
-src/app/         pantallas
-src/features/    tareas y copia de seguridad
-src/domain/      reglas de fechas, progreso, recordatorios e ideas
-src/lib/         guardado en el navegador
-tests/           unitarios y recorridos
+src/app/              rutas: solo arman la pantalla con lo de features
+src/features/         pantallas por función
+  tasks/              lista, panel, campo rápido y useTaskActions (los casos de uso)
+  datos/              copia de seguridad
+src/components/ui/    piezas visuales compartidas: botón, ícono, esqueleto
+src/infra/            guardado en el navegador, copia y reloj
+src/domain/           entidades y reglas puras: tareas, fechas, progreso, recordatorios, ideas
+tests/                unitarios (dominio y guardado) y recorridos en navegador
 ```
+
+El porqué de cada capa está en [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md).
+
+## Diseño
+
+Minimalista, pero no vacío: fondo salvia, tarjetas blancas por sección y un verde bosque con toques lima para marcar el avance. En «Hoy», un anillo muestra cuánto va hecho. Las fechas vencidas se ven en ámbar, sin alarmar. Funciona en tema claro y oscuro y pasa las revisiones automáticas de accesibilidad en los dos.

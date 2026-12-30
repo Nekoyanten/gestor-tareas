@@ -1,6 +1,6 @@
 import { beforeEach, expect, test, vi } from 'vitest';
-import { addTask, setDone } from '@/features/tasks/model';
-import { clearData, getState, parseData, replaceData, STORAGE_KEY, subscribe, updateTasks } from '@/lib/store';
+import { addTask, setDone } from '@/domain/tasks';
+import { clearData, getState, parseData, replaceData, STORAGE_KEY, subscribe, updateTasks } from '@/infra/store';
 
 const id = '3f0e8c1a-9b1d-4c53-8a53-0d6f3a1c2b4d';
 const now = new Date('2027-03-05T15:00:00Z');

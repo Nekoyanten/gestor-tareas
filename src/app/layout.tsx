@@ -12,8 +12,8 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f7f8f7' },
-    { media: '(prefers-color-scheme: dark)', color: '#111614' },
+    { media: '(prefers-color-scheme: light)', color: '#eef1ec' },
+    { media: '(prefers-color-scheme: dark)', color: '#0f1411' },
   ],
 };
 
@@ -21,11 +21,11 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html lang="es" className={`${figtree.variable} antialiased`}>
       <body className="font-sans">
-        <div className="pb-24 md:pb-0 md:pl-52">
-          <main className="mx-auto max-w-[640px] px-4 py-8 md:py-12">{children}</main>
+        <div className="pb-28 md:pb-0 md:pl-56">
+          <main className="mx-auto max-w-[680px] px-4 pt-8 pb-12 md:px-8 md:pt-14">{children}</main>
           <Navigation />
         </div>
-        <Toaster theme="system" position="bottom-center" mobileOffset={{ bottom: 80 }} containerAriaLabel="Avisos" />
+        <Toaster theme="system" position="bottom-center" mobileOffset={{ bottom: 92 }} containerAriaLabel="Avisos" />
       </body>
     </html>
   );

@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
-import { Button } from '@/components/Button';
+import { Button } from '@/components/ui/Button';
 import type { LocalDate } from '@/domain/dates';
-import { tomorrow, type Task, type TaskPatch } from './model';
+import { tomorrow, type Task, type TaskPatch } from '@/domain/tasks';
 
 type Props = {
   task: Task;
@@ -14,7 +14,7 @@ type Props = {
   onDelete: () => void;
 };
 
-const field = 'mt-1 w-full rounded-lg border border-control bg-surface px-3';
+const field = 'mt-1.5 w-full rounded-xl border border-control bg-surface px-3.5 focus:border-accent';
 
 export function TaskPanel({ task, today, onSave, onClose, onDelete }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -77,9 +77,9 @@ export function TaskPanel({ task, today, onSave, onClose, onDelete }: Props) {
           <input id="panel-due" type="date" value={draft.due ?? ''} className={`${field} h-12`}
             onChange={(e) => setDraft({ ...draft, due: e.target.value || null })} onBlur={() => save()} />
           <div className="mt-2 flex flex-wrap gap-2">
-            <Button variant="outline" className="text-sm" onClick={() => setDue(today)}>Hoy</Button>
-            <Button variant="outline" className="text-sm" onClick={() => setDue(tomorrow(today))}>Mañana</Button>
-            <Button variant="outline" className="text-sm" onClick={() => setDue(null)}>Sin fecha</Button>
+            <Button variant="chip" onClick={() => setDue(today)}>Hoy</Button>
+            <Button variant="chip" onClick={() => setDue(tomorrow(today))}>Mañana</Button>
+            <Button variant="chip" onClick={() => setDue(null)}>Sin fecha</Button>
           </div>
         </div>
 
@@ -106,7 +106,7 @@ export function TaskPanel({ task, today, onSave, onClose, onDelete }: Props) {
               <Button variant="danger" onClick={onDelete}>Sí, eliminar</Button>
             </div>
           ) : (
-            <Button variant="quiet" className="-ml-4 text-danger" onClick={() => setConfirming(true)}>Eliminar tarea</Button>
+            <Button variant="quietDanger" className="-ml-4" onClick={() => setConfirming(true)}>Eliminar tarea</Button>
           )}
         </div>
       </div>

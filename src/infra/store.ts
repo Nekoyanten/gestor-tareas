@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Task } from '@/features/tasks/model';
+import type { Task } from '@/domain/tasks';
 
 export const STORAGE_KEY = 'gestor-tareas';
 

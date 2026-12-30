@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: 'Tus datos' };
 export default function DataPage() {
   return (
     <>
-      <h1 className="text-[1.75rem] font-semibold">Tus datos</h1>
+      <h1 className="text-[2rem] leading-tight font-bold tracking-tight">Tus datos</h1>
       <DataView />
     </>
   );

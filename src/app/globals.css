@@ -2,29 +2,44 @@
 
 :root {
   color-scheme: light dark;
-  --page: #f7f8f7;
+  /* Salvia y bosque: calma para concentrarse. El lima marca el avance; nunca va sobre texto claro. */
+  --page: #eef1ec;
   --surface: #ffffff;
-  --line: #dde2df;
-  --control: #7f8a85;
-  --ink: #18211d;
-  --soft: #56625c;
-  --accent: #1c6b52;
+  --sunken: #f5f7f3;
+  --line: #e0e5dd;
+  --control: #7b877f;
+  --ink: #16201a;
+  --soft: #56625a;
+  --accent: #24543f;
   --on-accent: #ffffff;
+  --lime: #c9e77f;
+  --on-lime: #16201a;
+  --rail: #16201a;
+  --on-rail: #b8c4bc;
   --danger: #a8322a;
-  --warning: #805300;
+  --warning: #8a4f00;
+  --warning-bg: #fbefd9;
+  --shadow: 0 1px 2px rgb(22 32 26 / 0.04), 0 8px 24px -12px rgb(22 32 26 / 0.12);
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --page: #111614;
-    --surface: #1a211e;
-    --line: #2d3732;
-    --control: #74807a;
-    --ink: #e8edea;
-    --soft: #a3afa9;
-    --accent: #6cc7a5;
-    --on-accent: #0c1512;
+    --page: #0f1411;
+    --surface: #171e19;
+    --sunken: #131915;
+    --line: #26302a;
+    --control: #78857c;
+    --ink: #e6ece7;
+    --soft: #a3afa7;
+    --accent: #b6dc72;
+    --on-accent: #0f1411;
+    --lime: #b6dc72;
+    --on-lime: #0f1411;
+    --rail: #0a0e0b;
+    --on-rail: #a3afa7;
     --danger: #f09a92;
-    --warning: #e0b45c;
+    --warning: #e8b860;
+    --warning-bg: #2c2414;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -12px rgb(0 0 0 / 0.5);
   }
 }
 
@@ -39,6 +54,13 @@
   --color-on-accent: var(--on-accent);
   --color-danger: var(--danger);
   --color-warning: var(--warning);
+  --color-warning-bg: var(--warning-bg);
+  --color-sunken: var(--sunken);
+  --color-lime: var(--lime);
+  --color-on-lime: var(--on-lime);
+  --color-rail: var(--rail);
+  --color-on-rail: var(--on-rail);
+  --shadow-card: var(--shadow);
   --font-sans: var(--font-figtree);
 }
 
@@ -54,7 +76,7 @@
     border: 2px solid var(--control); background: transparent; cursor: pointer; transition: background-color 150ms, border-color 150ms;
   }
   .check:hover { border-color: var(--accent); }
-  .check:checked { background: var(--accent); border-color: var(--accent); }
+  .check:checked { background: var(--accent); border-color: var(--accent); animation: check-pop 220ms ease-out; }
   .check:checked::before {
     content: ''; width: 12px; height: 12px; background: var(--on-accent);
     clip-path: polygon(14% 47%, 5% 58%, 40% 90%, 97% 22%, 87% 13%, 39% 69%);
@@ -72,6 +94,7 @@
     .panel { inset: 0 0 0 auto; width: 26rem; height: 100dvh; max-height: none; border-radius: 12px 0 0 12px; animation-name: panel-side; }
   }
 }
+@keyframes check-pop { 50% { transform: scale(1.18); } }
 @keyframes panel-up { from { transform: translateY(24px); opacity: 0; } }
 @keyframes panel-side { from { transform: translateX(24px); opacity: 0; } }
 

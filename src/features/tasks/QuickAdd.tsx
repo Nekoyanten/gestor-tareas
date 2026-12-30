@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Button } from '@/components/Button';
+import { Button } from '@/components/ui/Button';
+import { Icon } from '@/components/ui/Icon';
 import type { LocalDate } from '@/domain/dates';
-import { tomorrow, type NewTask } from './model';
+import { tomorrow, type NewTask } from '@/domain/tasks';
 
 const choices = { hoy: 'Hoy', mañana: 'Mañana', nunca: 'Sin fecha', otra: 'Otra fecha' };
 type Choice = keyof typeof choices;
@@ -44,23 +45,24 @@ export function QuickAdd({ today, defaultChoice, autoFocus, onAdd }: Props) {
   };
 
   return (
-    <form onSubmit={submit} aria-label="Nueva tarea" className="mt-6 rounded-xl border border-control bg-surface focus-within:border-accent">
-      <div className="flex items-center gap-2 pr-1.5">
+    <form onSubmit={submit} aria-label="Nueva tarea" className="mt-7 rounded-2xl border border-line bg-surface shadow-card transition-colors focus-within:border-accent">
+      <div className="flex items-center gap-2 pr-2 pl-4">
+        <Icon name="mas" className="size-5 shrink-0 text-soft" />
         <input ref={input} name="title" type="text" maxLength={200} autoComplete="off" enterKeyHint="done" autoFocus={autoFocus}
           aria-label="Nueva tarea" aria-keyshortcuts="n" placeholder={defaultChoice === 'hoy' ? 'Nueva tarea para hoy' : 'Nueva tarea'}
-          className="peer h-14 min-w-0 flex-1 rounded-xl bg-transparent px-4 outline-none placeholder:text-soft" />
+          className="peer h-14 min-w-0 flex-1 bg-transparent pr-2 text-[1.05rem] outline-none placeholder:text-soft" />
         <Button type="submit" className="peer-placeholder-shown:invisible">Agregar</Button>
       </div>
-      <fieldset className="hidden flex-wrap items-center gap-2 px-4 pb-3 [form:has(input[name=title]:not(:placeholder-shown))_&]:flex">
+      <fieldset className="hidden flex-wrap items-center gap-2 border-t border-line px-3 py-3 [form:has(input[name=title]:not(:placeholder-shown))_&]:flex">
         <legend className="sr-only">¿Para cuándo?</legend>
         {(Object.keys(choices) as Choice[]).map((option) => (
-          <label key={option} className="inline-flex min-h-11 items-center rounded-lg border border-line px-3 text-sm text-soft has-checked:border-accent has-checked:font-semibold has-checked:text-accent has-focus-visible:outline-2 has-focus-visible:outline-accent">
+          <label key={option} className="inline-flex min-h-10 items-center rounded-full border border-line px-3.5 text-sm text-soft transition-colors hover:text-ink has-checked:border-accent has-checked:bg-accent has-checked:font-semibold has-checked:text-on-accent has-focus-visible:outline-2 has-focus-visible:outline-accent">
             <input type="radio" name="when" className="sr-only" checked={choice === option} onChange={() => setChoice(option)} />
             {choices[option]}
           </label>
         ))}
         {choice === 'otra' && (
-          <input type="date" aria-label="Fecha" value={date} onChange={(e) => setDate(e.target.value)} className="h-11 rounded-lg border border-control bg-surface px-3 text-sm" />
+          <input type="date" aria-label="Fecha" value={date} onChange={(e) => setDate(e.target.value)} className="h-10 rounded-full border border-control bg-surface px-3.5 text-sm" />
         )}
       </fieldset>
     </form>

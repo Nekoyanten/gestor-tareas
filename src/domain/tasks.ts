@@ -1,4 +1,5 @@
-import { addDays, daysBetween, toLocal, type LocalDate } from '@/domain/dates';
+// Tareas: la entidad y sus reglas. Funciones puras: no saben de React, del navegador ni de dónde se guardan.
+import { addDays, toLocal, type LocalDate } from './dates';
 
 export type Task = {
   id: string;
@@ -57,20 +58,10 @@ export function toSections(tasks: Task[], view: View, today: LocalDate, timeZone
   return sections[view].filter((s) => s.tasks.length);
 }
 
-export function formatDue(due: LocalDate, today: LocalDate): string {
-  const days = daysBetween(today, due);
-  if (days === 0) return 'hoy';
-  if (days === 1) return 'mañana';
-  if (days === -1) return 'ayer';
-  if (days < 0 && days >= -7) return `hace ${-days} días`;
-  const format = (options: Intl.DateTimeFormatOptions) =>
-    new Intl.DateTimeFormat('es-CO', { timeZone: 'UTC', ...options }).format(new Date(`${due}T00:00:00Z`));
-  if (days > 0 && days < 7) return format({ weekday: 'long' });
-  const year = Math.abs(days) > 180 ? ` ${due.slice(0, 4)}` : '';
-  return `${Number(due.slice(8))} ${format({ month: 'short' })}${year}`;
-}
-
-export const formatLongDate = (date: LocalDate) =>
-  new Intl.DateTimeFormat('es-CO', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${date}T00:00:00Z`));
-
 export const tomorrow = (today: LocalDate) => addDays(today, 1);
+
+/** Avance del día: de lo que la vista «Hoy» muestra (vencidas, de hoy y hechas hoy), cuánto está hecho. */
+export function dayProgress(tasks: Task[], today: LocalDate, timeZone: string) {
+  const shown = toSections(tasks, 'hoy', today, timeZone).flatMap((s) => s.tasks);
+  return { done: shown.filter((t) => t.completedAt).length, total: shown.length };
+}
